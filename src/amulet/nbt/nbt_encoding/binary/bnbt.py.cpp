@@ -185,6 +185,7 @@ void init_bnbt(py::module& m)
                 read_offset);
         },
         py::arg("buffer_filepath_or_readable"),
+        py::pos_only(),
         py::kw_only(),
         py::arg("preset") = java_encoding,
         py::arg("named") = true,
@@ -215,6 +216,7 @@ void init_bnbt(py::module& m)
                 read_offset);
         },
         py::arg("buffer_filepath_or_readable"),
+        py::pos_only(),
         py::kw_only(),
         py::arg("compressed") = true,
         py::arg("little_endian") = false,
@@ -250,6 +252,7 @@ void init_bnbt(py::module& m)
                 read_offset);
         },
         py::arg("buffer_filepath_or_readable"),
+        py::pos_only(),
         py::kw_only(),
         py::arg("count") = 1,
         py::arg("preset") = java_encoding,
@@ -285,6 +288,7 @@ void init_bnbt(py::module& m)
                 read_offset);
         },
         py::arg("buffer_filepath_or_readable"),
+        py::pos_only(),
         py::kw_only(),
         py::arg("count") = 1,
         py::arg("compressed") = true,

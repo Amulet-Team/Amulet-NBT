@@ -13,6 +13,8 @@
 #include <string_view>
 #include <variant>
 
+namespace py = pybind11;
+
 using Writeable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">;
 using FilePathOrWriteable = std::variant<std::monostate, std::filesystem::path, Writeable>;
 using Indent = std::variant<std::monostate, size_t, std::string>;

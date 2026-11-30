@@ -55,65 +55,6 @@ public:
 };
 }
 
-std::string to_nbt(
-    const Amulet::NBT::NamedTag& self,
-    bool compressed,
-    std::endian endianness,
-    const Amulet::StringEncoder& string_encoder)
-{
-    auto data = Amulet::NBT::encode_nbt(self.name, self.tag_node, endianness, string_encoder);
-    if (compressed) {
-        std::string compressed_data;
-        Amulet::zlib::compress_gzip(data, compressed_data);
-        return compressed_data;
-    }
-    return data;
-};
-
-py::bytes to_nbt_bytes(
-    const Amulet::NBT::NamedTag& self,
-    bool compressed,
-    std::endian endianness,
-    const Amulet::StringEncoder& string_encoder)
-{
-    std::string data;
-    {
-        py::gil_scoped_release nogil;
-        data = to_nbt(self, compressed, endianness, string_encoder);
-    }
-    return data;
-};
-
-using Writeable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">;
-using FilePathOrWriteable = std::variant<std::monostate, std::filesystem::path, Writeable>;
-
-py::bytes save_to(
-    const Amulet::NBT::NamedTag& self,
-    FilePathOrWriteable& filepath_or_writeable,
-    bool compressed,
-    std::endian endianness,
-    const Amulet::StringEncoder& string_encoder)
-{
-    return std::visit([&](auto&& arg) {
-        using T = std::decay_t<decltype(arg)>;
-        std::string data;
-        {
-            py::gil_scoped_release nogil;
-            data = to_nbt(self, compressed, endianness, string_encoder);
-            if constexpr (std::is_same_v<T, std::filesystem::path>) {
-                std::ofstream file(arg, std::ios::out | std::ios::binary | std::ios::trunc);
-                file.write(data.c_str(), data.size());
-            }
-        }
-        py::bytes py_data = data;
-        if constexpr (std::is_same_v<T, Writeable>) {
-            arg.attr("write")(py_data);
-        }
-        return py_data;
-    },
-        filepath_or_writeable);
-};
-
 void init_named_tag(py::module& m)
 {
     py::object mutf8_encoding = m.attr("mutf8_encoding");

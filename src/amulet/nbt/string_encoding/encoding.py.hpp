@@ -6,8 +6,6 @@
 #include <amulet/io/binary_reader.hpp>
 #include <amulet/io/binary_writer.hpp>
 
-namespace py = pybind11;
-
 namespace Amulet {
 namespace NBT {
     class StringEncoding {

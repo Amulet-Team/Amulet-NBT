@@ -23,6 +23,7 @@
 #include <amulet/nbt/tag/copy.hpp>
 #include <amulet/nbt/tag/eq.hpp>
 #include <amulet/nbt/tag/named_tag.hpp>
+#include <amulet/nbt/tag/serialisation.py.hpp>
 
 namespace py = pybind11;
 
@@ -168,7 +169,8 @@ void init_named_tag(py::module& m)
             const Amulet::NBT::NamedTag& self,
             const Amulet::NBT::EncodingPreset& preset) {
             return to_nbt_bytes(
-                self,
+                self.tag_node,
+                self.name,
                 preset.compressed,
                 preset.endianness,
                 preset.string_encoding.encode);
@@ -188,7 +190,8 @@ void init_named_tag(py::module& m)
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding) {
             return to_nbt_bytes(
-                self,
+                self.tag_node,
+                self.name,
                 compressed,
                 little_endian ? std::endian::little : std::endian::big,
                 string_encoding.encode);
@@ -211,8 +214,9 @@ void init_named_tag(py::module& m)
             FilePathOrWriteable filepath_or_writeable,
             const Amulet::NBT::EncodingPreset& preset) {
             return save_to(
-                self,
-                filepath_or_writeable,
+                self.tag_node,
+                std::move(filepath_or_writeable),
+                self.name,
                 preset.compressed,
                 preset.endianness,
                 preset.string_encoding.encode);
@@ -240,8 +244,9 @@ void init_named_tag(py::module& m)
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding) {
             return save_to(
-                self,
-                filepath_or_writeable,
+                self.tag_node,
+                std::move(filepath_or_writeable),
+                self.name,
                 compressed,
                 little_endian ? std::endian::little : std::endian::big,
                 string_encoding.encode);
@@ -268,20 +273,8 @@ void init_named_tag(py::module& m)
         "to_snbt",
         [](
             const Amulet::NBT::NamedTag& self,
-            std::variant<std::monostate, std::string, size_t> indent_variant) {
-            return std::visit(
-                [&self](auto&& indent) {
-                    using IndentT = std::decay_t<decltype(indent)>;
-                    if constexpr (std::is_same_v<IndentT, std::monostate>) {
-                        return Amulet::NBT::encode_snbt(self.tag_node);
-                    } else if constexpr (std::is_same_v<IndentT, std::string>) {
-                        return Amulet::NBT::encode_formatted_snbt(self.tag_node, indent);
-                    } else {
-                        static_assert(std::is_same_v<IndentT, size_t>);
-                        return Amulet::NBT::encode_formatted_snbt(self.tag_node, std::string(indent, ' '));
-                    }
-                },
-                indent_variant);
+            Indent indent) {
+            return to_snbt(self.tag_node, std::move(indent));
         },
         py::arg("indent") = py::none(),
         py::doc(

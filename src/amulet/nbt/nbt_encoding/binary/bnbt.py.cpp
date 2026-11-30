@@ -1,3 +1,10 @@
+#include <pybind11/operators.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
+
+#include <amulet/pybind11_extensions/builtins.hpp>
+
 #include <bit>
 #include <filesystem>
 #include <fstream>
@@ -5,13 +12,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-
-#include <pybind11/operators.h>
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
-#include <pybind11/stl/filesystem.h>
-
-#include <amulet/pybind11_extensions/builtins.hpp>
 
 #include <amulet/nbt/nbt_encoding/binary.hpp>
 #include <amulet/nbt/string_encoding/encoding.py.hpp>
@@ -32,14 +32,14 @@ namespace NBT {
 } // namespace NBT
 } // namespace Amulet
 
-using Writeable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">;
-using FilePathOrReadable = std::variant<std::filesystem::path, py::bytes, py::memoryview, Writeable>;
+using Readable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Readable">;
+using BufferFilePathOrReadable = std::variant<py::buffer, std::filesystem::path, Readable>;
 
-// Get a string_view from filepath_or_readable.
-// The second argument may be a view to the first argument or memory in filepath_or_readable.
+// Get a string_view from buffer_filepath_or_readable.
+// The second argument may be a view to the first argument or memory in buffer_filepath_or_readable.
 // The first argument may be empty.
 std::pair<std::string, std::string_view> get_buffer(
-    FilePathOrReadable& filepath_or_readable,
+    const BufferFilePathOrReadable& buffer_filepath_or_readable,
     bool compressed)
 {
     return std::visit(
@@ -47,14 +47,14 @@ std::pair<std::string, std::string_view> get_buffer(
             using T = std::decay_t<decltype(arg)>;
             std::string data;
             std::string_view data_view;
-            if constexpr (std::is_same_v<T, py::bytes>) {
-                data_view = arg.cast<std::string_view>();
-            } else if constexpr (std::is_same_v<T, py::memoryview>) {
-                // TODO: Can this be done without a copy?
-                data = arg.attr("tobytes")().cast<std::string>();
-                data_view = data;
-            } else if constexpr (std::is_same_v<T, Writeable>) {
-                data = arg.attr("read")().cast<std::string>();
+            if constexpr (std::is_same_v<T, py::buffer>) {
+                py::buffer_info info = arg.request();
+                if (info.itemsize != 1 || info.ndim != 1 || info.strides[0] != 1) {
+                    throw std::invalid_argument("Expected a contiguous 1D char buffer");
+                }
+                data_view = std::string_view(static_cast<const char*>(info.ptr), static_cast<size_t>(info.size));
+            } else if constexpr (std::is_same_v<T, Readable>) {
+                data = arg.attr("read")().template cast<std::string>();
                 data_view = data;
             }
 
@@ -75,7 +75,6 @@ std::pair<std::string, std::string_view> get_buffer(
             }
 
             if (compressed && data_view[0] == 0x1f) {
-                py::gil_scoped_release nogil;
                 std::string decompessed_data;
                 Amulet::zlib::decompress_zlib_gzip(data_view, decompessed_data);
                 data_view = decompessed_data;
@@ -83,18 +82,18 @@ std::pair<std::string, std::string_view> get_buffer(
             }
             return { std::move(data), data_view };
         },
-        filepath_or_readable);
+        buffer_filepath_or_readable);
 }
 
 Amulet::NBT::NamedTag read_nbt(
-    FilePathOrReadable& filepath_or_readable,
+    const BufferFilePathOrReadable& buffer_filepath_or_readable,
     bool compressed,
     std::endian endianness,
-    Amulet::StringDecoder string_decoder,
+    const Amulet::StringDecoder& string_decoder,
     bool named,
     Amulet::NBT::ReadOffset* read_offset)
 {
-    auto [buffer, buffer_view] = get_buffer(filepath_or_readable, compressed);
+    auto [buffer, buffer_view] = get_buffer(buffer_filepath_or_readable, compressed);
     if (read_offset) {
         return Amulet::NBT::decode_nbt(
             buffer_view,
@@ -112,18 +111,18 @@ Amulet::NBT::NamedTag read_nbt(
 }
 
 std::vector<Amulet::NBT::NamedTag> read_nbt_array(
-    FilePathOrReadable& filepath_or_readable,
+    const BufferFilePathOrReadable& buffer_filepath_or_readable,
     Py_ssize_t count,
     bool compressed,
     std::endian endianness,
-    Amulet::StringDecoder string_decoder,
+    const Amulet::StringDecoder& string_decoder,
     bool named,
     size_t& offset)
 {
     if (count < -1) {
         throw std::invalid_argument("count must be -1 or higher");
     }
-    auto [buffer, buffer_view] = get_buffer(filepath_or_readable, compressed);
+    auto [buffer, buffer_view] = get_buffer(buffer_filepath_or_readable, compressed);
     if (count == -1) {
         return Amulet::NBT::decode_nbt_array(
             buffer_view,
@@ -143,19 +142,19 @@ std::vector<Amulet::NBT::NamedTag> read_nbt_array(
 }
 
 std::vector<Amulet::NBT::NamedTag> read_nbt_array(
-    FilePathOrReadable& filepath_or_readable,
+    const BufferFilePathOrReadable& buffer_filepath_or_readable,
     Py_ssize_t count,
     bool compressed,
     std::endian endianness,
-    Amulet::StringDecoder string_decoder,
+    const Amulet::StringDecoder& string_decoder,
     bool named,
     Amulet::NBT::ReadOffset* read_offset)
 {
     if (read_offset) {
-        return read_nbt_array(filepath_or_readable, count, compressed, endianness, string_decoder, named, read_offset->offset);
+        return read_nbt_array(buffer_filepath_or_readable, count, compressed, endianness, string_decoder, named, read_offset->offset);
     } else {
         size_t offset = 0;
-        return read_nbt_array(filepath_or_readable, count, compressed, endianness, string_decoder, named, offset);
+        return read_nbt_array(buffer_filepath_or_readable, count, compressed, endianness, string_decoder, named, offset);
     }
 }
 
@@ -178,19 +177,19 @@ void init_bnbt(py::module& m)
     m.def(
         "read_nbt",
         [](
-            FilePathOrReadable filepath_or_readable,
+            const BufferFilePathOrReadable& buffer_filepath_or_readable,
             const Amulet::NBT::EncodingPreset& preset,
             bool named,
             Amulet::NBT::ReadOffset* read_offset) {
             return read_nbt(
-                filepath_or_readable,
+                buffer_filepath_or_readable,
                 preset.compressed,
                 preset.endianness,
                 preset.string_encoding.decode,
                 named,
                 read_offset);
         },
-        py::arg("filepath_or_readable"),
+        py::arg("buffer_filepath_or_readable"),
         py::pos_only(),
         py::kw_only(),
         py::arg("preset") = java_encoding,
@@ -199,7 +198,7 @@ void init_bnbt(py::module& m)
         py::doc(
             "Load one binary NBT object.\n"
             "\n"
-            ":param filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
+            ":param buffer_filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
             ":param preset: The encoding preset. If this is defined little_endian and string_encoding have no effect.\n"
             ":param named: If the tag to read is named, if not, return NamedTag with empty name.\n"
             ":param read_offset: Optional ReadOffset object to get read end offset.\n"
@@ -207,21 +206,21 @@ void init_bnbt(py::module& m)
     m.def(
         "read_nbt",
         [](
-            FilePathOrReadable filepath_or_readable,
+            const BufferFilePathOrReadable& buffer_filepath_or_readable,
             bool compressed,
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding,
             bool named,
             Amulet::NBT::ReadOffset* read_offset) {
             return read_nbt(
-                filepath_or_readable,
+                buffer_filepath_or_readable,
                 compressed,
                 little_endian ? std::endian::little : std::endian::big,
                 string_encoding.decode,
                 named,
                 read_offset);
         },
-        py::arg("filepath_or_readable"),
+        py::arg("buffer_filepath_or_readable"),
         py::pos_only(),
         py::kw_only(),
         py::arg("compressed") = true,
@@ -232,7 +231,7 @@ void init_bnbt(py::module& m)
         py::doc(
             "Load one binary NBT object.\n"
             "\n"
-            ":param filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
+            ":param buffer_filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
             ":param compressed: Is the binary data gzip compressed.\n"
             ":param little_endian: Are the numerical values stored as little endian. True for Bedrock, False for Java.\n"
             ":param string_encoding: The bytes decoder function to parse strings. mutf8_encoding for Java, utf8_escape_encoding for Bedrock.\n"
@@ -243,13 +242,13 @@ void init_bnbt(py::module& m)
     m.def(
         "read_nbt_array",
         [](
-            FilePathOrReadable filepath_or_readable,
+            const BufferFilePathOrReadable& buffer_filepath_or_readable,
             Py_ssize_t count,
             const Amulet::NBT::EncodingPreset& preset,
             bool named,
             Amulet::NBT::ReadOffset* read_offset) {
             return read_nbt_array(
-                filepath_or_readable,
+                buffer_filepath_or_readable,
                 count,
                 preset.compressed,
                 preset.endianness,
@@ -257,7 +256,7 @@ void init_bnbt(py::module& m)
                 named,
                 read_offset);
         },
-        py::arg("filepath_or_readable"),
+        py::arg("buffer_filepath_or_readable"),
         py::pos_only(),
         py::kw_only(),
         py::arg("count") = 1,
@@ -267,7 +266,7 @@ void init_bnbt(py::module& m)
         py::doc(
             "Load an array of binary NBT objects from a contiguous buffer.\n"
             "\n"
-            ":param filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
+            ":param buffer_filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
             ":param count: The number of binary NBT objects to read. Use -1 to exhaust the buffer.\n"
             ":param preset: The encoding preset. If this is defined little_endian and string_encoding have no effect.\n"
             ":param named: If the tags to read are named, if not, return NamedTags with empty name.\n"
@@ -277,7 +276,7 @@ void init_bnbt(py::module& m)
     m.def(
         "read_nbt_array",
         [](
-            FilePathOrReadable filepath_or_readable,
+            const BufferFilePathOrReadable& buffer_filepath_or_readable,
             Py_ssize_t count,
             bool compressed,
             bool little_endian,
@@ -285,7 +284,7 @@ void init_bnbt(py::module& m)
             bool named,
             Amulet::NBT::ReadOffset* read_offset) {
             return read_nbt_array(
-                filepath_or_readable,
+                buffer_filepath_or_readable,
                 count,
                 compressed,
                 little_endian ? std::endian::little : std::endian::big,
@@ -293,7 +292,7 @@ void init_bnbt(py::module& m)
                 named,
                 read_offset);
         },
-        py::arg("filepath_or_readable"),
+        py::arg("buffer_filepath_or_readable"),
         py::pos_only(),
         py::kw_only(),
         py::arg("count") = 1,
@@ -305,7 +304,7 @@ void init_bnbt(py::module& m)
         py::doc(
             "Load an array of binary NBT objects from a contiguous buffer.\n"
             "\n"
-            ":param filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
+            ":param buffer_filepath_or_readable: A string path to a file on disk, a bytes or memory view object containing the binary NBT or a file-like object to read the binary data from.\n"
             ":param count: The number of binary NBT objects to read. Use -1 to exhaust the buffer.\n"
             ":param compressed: Is the binary data gzip compressed. This only supports the whole buffer compressed as one.\n"
             ":param little_endian: Are the numerical values stored as little endian. True for Bedrock, False for Java.\n"

@@ -13,8 +13,32 @@
 #include <string_view>
 #include <variant>
 
+using Writeable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">;
+using FilePathOrWriteable = std::variant<std::monostate, std::filesystem::path, Writeable>;
+using Indent = std::variant<std::monostate, size_t, std::string>;
+
 template <typename Tag>
-py::bytes to_nbt(
+std::string to_nbt(
+    const Tag& tag,
+    std::optional<std::string> name,
+    bool compressed,
+    std::endian endianness,
+    const Amulet::StringEncoder& string_encoder)
+{
+    // Encode NBT
+    std::string data = Amulet::NBT::encode_nbt(name, tag, endianness, string_encoder);
+
+    if (compressed) {
+        // Compress and return
+        std::string compressed_data;
+        Amulet::zlib::compress_gzip(data, compressed_data);
+        return compressed_data;
+    }
+    return data;
+};
+
+template <typename Tag>
+py::bytes to_nbt_bytes(
     const Tag& self,
     std::optional<std::string> name,
     bool compressed,
@@ -24,12 +48,7 @@ py::bytes to_nbt(
     std::string data;
     {
         py::gil_scoped_release nogil;
-        data = Amulet::NBT::encode_nbt(name, self, endianness, string_encoder);
-        if (compressed) {
-            std::string data2;
-            Amulet::zlib::compress_gzip(data, data2);
-            data = std::move(data2);
-        }
+        data = to_nbt(self, std::move(name), compressed, endianness, string_encoder);
     }
     return data;
 };
@@ -37,27 +56,26 @@ py::bytes to_nbt(
 template <typename Tag>
 py::bytes save_to(
     const Tag& self,
-    std::variant<
-        std::monostate,
-        std::filesystem::path,
-        Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">>
-        filepath_or_writeable,
+    FilePathOrWriteable filepath_or_writeable,
     std::optional<std::string> name,
     bool compressed,
     std::endian endianness,
     const Amulet::StringEncoder& string_encoder)
 {
-    py::bytes py_data = to_nbt(self, name, compressed, endianness, string_encoder);
-    std::visit(
-        [&py_data](auto&& arg) {
+    return std::visit(
+        [&](auto&& arg) -> py::bytes {
             using T = std::decay_t<decltype(arg)>;
-            if constexpr (std::is_same_v<T, std::monostate>) {
-                // Do nothing
-            } else if constexpr (std::is_same_v<T, std::filesystem::path>) {
-                const auto data = py_data.cast<std::string_view>();
-                int err = 0;
-                {
-                    py::gil_scoped_release nogil;
+            std::string data;
+            int err = 0;
+            {
+                // Release the GIL
+                py::gil_scoped_release nogil;
+
+                // Encode the data
+                data = to_nbt(self, name, compressed, endianness, string_encoder);
+
+                // Open the file and write the data if it is a path
+                if constexpr (std::is_same_v<T, std::filesystem::path>) {
                     errno = 0;
                     std::ofstream file(arg, std::ios::out | std::ios::binary | std::ios::trunc);
                     if (file) {
@@ -70,19 +88,49 @@ py::bytes save_to(
                         err = errno ? errno : EIO;
                     }
                 }
+            }
+
+            // Throw errors with the GIL
+            if constexpr (std::is_same_v<T, std::filesystem::path>) {
                 if (err) {
                     py::object filename = py::cast(arg);
                     errno = err;
                     PyErr_SetFromErrnoWithFilenameObject(PyExc_OSError, filename.ptr());
                     throw py::error_already_set();
                 }
-            } else {
+            }
+
+            // Convert to python bytes
+            py::bytes py_data = data;
+
+            // Write to python writeable
+            if constexpr (std::is_same_v<T, Writeable>) {
                 arg.attr("write")(py_data);
             }
+
+            // Return bytes
+            return py_data;
         },
         filepath_or_writeable);
-    return py_data;
 };
+
+template <typename Tag>
+std::string to_snbt(const Tag& tag, Indent indent_variant)
+{
+    return std::visit(
+        [&tag](auto&& indent) {
+            using T = std::decay_t<decltype(indent)>;
+            if constexpr (std::is_same_v<T, std::monostate>) {
+                return Amulet::NBT::encode_snbt(tag);
+            } else if constexpr (std::is_same_v<T, size_t>) {
+                return Amulet::NBT::encode_formatted_snbt(tag, std::string(indent, ' '));
+            } else {
+                static_assert(std::is_same_v<T, std::string>);
+                return Amulet::NBT::encode_formatted_snbt(tag, indent);
+            }
+        },
+        indent_variant);
+}
 
 template <typename Tag, typename... Args>
 void SerialiseTag(py::class_<Tag, Args...>& cls)
@@ -96,7 +144,7 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
             const Tag& self,
             const Amulet::NBT::EncodingPreset& preset,
             std::optional<std::string> name) {
-            return to_nbt(
+            return to_nbt_bytes(
                 self,
                 name,
                 preset.compressed,
@@ -114,7 +162,7 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding,
             std::optional<std::string> name) {
-            return to_nbt(
+            return to_nbt_bytes(
                 self,
                 name,
                 compressed,
@@ -130,11 +178,7 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
         "save_to",
         [](
             const Tag& self,
-            std::variant<
-                std::monostate,
-                std::filesystem::path,
-                Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">>
-                filepath_or_writeable,
+            FilePathOrWriteable filepath_or_writeable,
             const Amulet::NBT::EncodingPreset& preset,
             std::optional<std::string> name) {
             return save_to(
@@ -154,11 +198,7 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
         "save_to",
         [](
             const Tag& self,
-            std::variant<
-                std::monostate,
-                std::filesystem::path,
-                Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">>
-                filepath_or_writeable,
+            FilePathOrWriteable filepath_or_writeable,
             bool compressed,
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding,
@@ -180,22 +220,6 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
         py::arg("name") = "");
     cls.def(
         "to_snbt",
-        [](
-            const Tag& self,
-            std::variant<std::monostate, std::string, size_t> indent_variant) {
-            return std::visit(
-                [&self](auto&& indent) {
-                    using IndentT = std::decay_t<decltype(indent)>;
-                    if constexpr (std::is_same_v<IndentT, std::monostate>) {
-                        return Amulet::NBT::encode_snbt(self);
-                    } else if constexpr (std::is_same_v<IndentT, std::string>) {
-                        return Amulet::NBT::encode_formatted_snbt(self, indent);
-                    } else {
-                        static_assert(std::is_same_v<IndentT, size_t>);
-                        return Amulet::NBT::encode_formatted_snbt(self, std::string(indent, ' '));
-                    }
-                },
-                indent_variant);
-        },
+        &to_snbt<Tag>,
         py::arg("indent") = py::none());
 }

@@ -20,6 +20,10 @@
 
 namespace py = pybind11;
 
+using Writeable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">;
+using FilePathOrWriteable = std::variant<std::monostate, std::filesystem::path, Writeable>;
+using Indent = std::variant<std::monostate, size_t, std::string>;
+
 template <typename SelfT, typename ReturnT = void, typename... Args>
 ReturnT abstract_method(SelfT self, Args... args)
 {
@@ -100,7 +104,7 @@ void init_abc(py::module& m)
             ":return: The binary NBT representation of the class."));
     AbstractBaseTag.def(
         "save_to",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, std::variant<std::monostate, std::filesystem::path, Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">>, const Amulet::NBT::EncodingPreset&, std::optional<std::string>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, FilePathOrWriteable, const Amulet::NBT::EncodingPreset&, std::optional<std::string>>,
         py::arg("filepath_or_writeable") = py::none(),
         py::pos_only(),
         py::kw_only(),
@@ -119,7 +123,7 @@ void init_abc(py::module& m)
             ":return: The binary NBT representation of the class."));
     AbstractBaseTag.def(
         "save_to",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, std::variant<std::monostate, std::filesystem::path, Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">>, bool, bool, const Amulet::NBT::StringEncoding&, std::optional<std::string>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, FilePathOrWriteable, bool, bool, const Amulet::NBT::StringEncoding&, std::optional<std::string>>,
         py::arg("filepath_or_writeable") = py::none(),
         py::pos_only(),
         py::kw_only(),
@@ -142,7 +146,7 @@ void init_abc(py::module& m)
             ":return: The binary NBT representation of the class."));
     AbstractBaseTag.def(
         "to_snbt",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, std::string, std::variant<std::monostate, std::string, size_t>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, std::string, Indent>,
         py::arg("indent") = py::none(),
         py::doc(
             "Convert the data to the Stringified NBT format.\n"

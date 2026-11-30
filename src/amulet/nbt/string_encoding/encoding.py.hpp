@@ -6,8 +6,6 @@
 #include <amulet/io/binary_reader.hpp>
 #include <amulet/io/binary_writer.hpp>
 
-namespace py = pybind11;
-
 namespace Amulet {
 namespace NBT {
     class StringEncoding {
@@ -19,9 +17,9 @@ namespace NBT {
             std::string var_name,
             Amulet::StringEncoder encode,
             Amulet::StringDecoder decode)
-            : var_name(var_name)
-            , encode(encode)
-            , decode(decode) { };
+            : var_name(std::move(var_name))
+            , encode(std::move(encode))
+            , decode(std::move(decode)) { };
     };
 
     class EncodingPreset {
@@ -35,10 +33,10 @@ namespace NBT {
             bool compressed,
             std::endian endianness,
             StringEncoding string_encoding)
-            : var_name(var_name)
+            : var_name(std::move(var_name))
             , compressed(compressed)
             , endianness(endianness)
-            , string_encoding(string_encoding) { };
+            , string_encoding(std::move(string_encoding)) { };
     };
 } // namespace NBT
 } // namespace Amulet

@@ -1,3 +1,10 @@
+#include <pybind11/operators.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
+#include <amulet/pybind11_extensions/iterable.hpp>
+#include <amulet/pybind11_extensions/mapping.hpp>
+
 #include <bit>
 #include <fstream>
 #include <memory>
@@ -6,13 +13,6 @@
 #include <utility>
 #include <variant>
 #include <vector>
-
-#include <pybind11/operators.h>
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
-
-#include <amulet/pybind11_extensions/iterable.hpp>
-#include <amulet/pybind11_extensions/mapping.hpp>
 
 #include <amulet/zlib/zlib.hpp>
 
@@ -388,7 +388,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
             Amulet::NBT::CompoundTagPtr tag_ptr = std::make_shared<Amulet::NBT::CompoundTag>();
             auto& tag = *tag_ptr;
             for (std::string key : keys) {
-                tag[key] = std::move(value);
+                tag[std::move(key)] = value;
             }
             return tag;
         },

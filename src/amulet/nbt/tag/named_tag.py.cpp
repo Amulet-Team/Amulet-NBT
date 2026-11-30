@@ -1,3 +1,7 @@
+#include <pybind11/operators.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
 #include <bit>
 #include <fstream>
 #include <ios>
@@ -5,10 +9,6 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
-
-#include <pybind11/operators.h>
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
 
 #include <amulet/zlib/zlib.hpp>
 
@@ -113,7 +113,12 @@ void init_named_tag(py::module& m)
                 preset.string_encoding.encode);
         },
         py::kw_only(),
-        py::arg("preset") = java_encoding);
+        py::arg("preset") = java_encoding,
+        py::doc(
+            "Get the data in binary NBT format.\n"
+            "\n"
+            ":param preset: A class containing endianness and encoding presets.\n"
+            ":return: The binary NBT representation of the class."));
     NamedTag.def(
         "to_nbt",
         [](
@@ -131,7 +136,14 @@ void init_named_tag(py::module& m)
         py::kw_only(),
         py::arg("compressed") = true,
         py::arg("little_endian") = false,
-        py::arg("string_encoding") = mutf8_encoding);
+        py::arg("string_encoding") = mutf8_encoding,
+        py::doc(
+            "Get the data in binary NBT format.\n"
+            "\n"
+            ":param compressed: Should the bytes be compressed with gzip.\n"
+            ":param little_endian: Should the bytes be saved in little endian format. Ignored if preset is defined.\n"
+            ":param string_encoding: The StringEncoding to use. Ignored if preset is defined.\n"
+            ":return: The binary NBT representation of the class."));
     NamedTag.def(
         "save_to",
         [](
@@ -149,7 +161,17 @@ void init_named_tag(py::module& m)
         py::arg("filepath_or_writeable") = py::none(),
         py::pos_only(),
         py::kw_only(),
-        py::arg("preset") = java_encoding);
+        py::arg("preset") = java_encoding,
+        py::doc(
+            "Convert the data to the binary NBT format. Optionally write to a file.\n"
+            "\n"
+            "If filepath_or_writeable is a valid file path in string form the data will be written to that file.\n"
+            "\n"
+            "If filepath_or_writeable is a file like object the bytes will be written to it using .write method.\n"
+            "\n"
+            ":param filepath_or_writeable: A path or writeable object to write the data to.\n"
+            ":param preset: A class containing endianness and encoding presets.\n"
+            ":return: The binary NBT representation of the class."));
     NamedTag.def(
         "save_to",
         [](
@@ -171,7 +193,19 @@ void init_named_tag(py::module& m)
         py::kw_only(),
         py::arg("compressed") = true,
         py::arg("little_endian") = false,
-        py::arg("string_encoding") = mutf8_encoding);
+        py::arg("string_encoding") = mutf8_encoding,
+        py::doc(
+            "Convert the data to the binary NBT format. Optionally write to a file.\n"
+            "\n"
+            "If filepath_or_writeable is a valid file path in string form the data will be written to that file.\n"
+            "\n"
+            "If filepath_or_writeable is a file like object the bytes will be written to it using .write method.\n"
+            "\n"
+            ":param filepath_or_writeable: A path or writeable object to write the data to.\n"
+            ":param compressed: Should the bytes be compressed with gzip.\n"
+            ":param little_endian: Should the bytes be saved in little endian format. Ignored if preset is defined.\n"
+            ":param string_encoding: The StringEncoding to use. Ignored if preset is defined.\n"
+            ":return: The binary NBT representation of the class."));
     NamedTag.def(
         "to_snbt",
         [](
@@ -179,7 +213,15 @@ void init_named_tag(py::module& m)
             Indent indent) {
             return to_snbt(self.tag_node, std::move(indent));
         },
-        py::arg("indent") = py::none());
+        py::arg("indent") = py::none(),
+        py::doc(
+            "Convert the data to the Stringified NBT format.\n"
+            "\n"
+            ":param indent:\n"
+            "    If None (the default) the SNBT will be on one line.\n"
+            "    If an int will be multi-line SNBT with this many spaces per indentation.\n"
+            "    If a string will be multi-line SNBT with this string as the indentation.\n"
+            ":return: The SNBT string."));
     NamedTag.def(
         "__repr__",
         [](const Amulet::NBT::NamedTag& self) {
@@ -233,7 +275,8 @@ void init_named_tag(py::module& m)
             default:
                 throw std::out_of_range("Index out of range");
             }
-        });
+        },
+        py::arg("item"));
     NamedTag.def(
         "__iter__",
         [](const Amulet::NBT::NamedTag& self) {

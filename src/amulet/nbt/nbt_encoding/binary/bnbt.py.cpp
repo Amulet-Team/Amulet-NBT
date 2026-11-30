@@ -165,6 +165,11 @@ void init_bnbt(py::module& m)
         py::init<const size_t>(),
         py::arg("offset") = 0);
     ReadOffset.def_readonly("offset", &Amulet::NBT::ReadOffset::offset);
+    ReadOffset.def(
+        "__repr__",
+        [](const Amulet::NBT::ReadOffset& self) {
+            return "amulet.nbt.ReadOffset(" + std::to_string(self.offset) + ")";
+        });
 
     py::object mutf8_encoding = m.attr("mutf8_encoding");
     py::object java_encoding = m.attr("java_encoding");

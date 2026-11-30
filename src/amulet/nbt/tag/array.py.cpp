@@ -62,7 +62,7 @@ void init_array_tag(py::module& m)
     py::object AbstractBaseArrayTag = m.attr("AbstractBaseArrayTag");
     std::string docstring = "This class stores a fixed size signed " + std::to_string(DType<Native>::bit_width) + " bit vector.";
     py::classh<Tag> cls(m, DType<Native>::class_name, AbstractBaseArrayTag, py::buffer_protocol(), docstring.c_str());
-    cls.def_property_readonly_static("tag_id", [](py::object) { return Amulet::NBT::tag_id<Tag>::value;; });
+    cls.def_property_readonly_static("tag_id", [](py::object) { return Amulet::NBT::tag_id<Tag>::value; });
     cls.def(
         py::init([](py::typing::Iterable<Native> value) {
             std::vector<Native> vec;
@@ -93,8 +93,8 @@ void init_array_tag(py::module& m)
         });
     cls.def_property_readonly(
         "np_array",
-        [asarray](const Tag& self) {
-            return asarray(self);
+        [](const Amulet::pybind11_extensions::PyObjectCpp<Tag>& self) -> py::array_t<Native> {
+            return self;
         },
         py::doc(
             "A numpy array holding the same internal data.\n"
@@ -102,8 +102,8 @@ void init_array_tag(py::module& m)
             "Changes to the array will also modify the internal state."));
     cls.def_property_readonly(
         "py_data",
-        [asarray](const Tag& self) {
-            return asarray(self);
+        [](const Amulet::pybind11_extensions::PyObjectCpp<Tag>& self) -> py::object {
+            return py::array_t<Native>(self);
         },
         py::doc(
             "A python representation of the class. Note that the return type is undefined and may change in the future.\n"
@@ -179,19 +179,46 @@ void init_array_tag(py::module& m)
         py::keep_alive<0, 1>() /* Essential: keep object alive while iterator exists */);
     cls.def(
         "__getitem__",
-        [asarray](const Tag& self, py::object item) {
+        [asarray](const Tag& self, Amulet::pybind11_extensions::PyObjectCpp<py::int_> item) -> DType<Native>::PyObjectDtype {
             return asarray(self).attr("__getitem__")(item);
-        });
+        },
+        py::arg("item"));
+    cls.def(
+        "__getitem__",
+        [asarray](const Tag& self, py::slice item) -> py::array_t<Native> {
+            throw std::runtime_error("This is not accessible");
+        },
+        py::arg("item"));
+    cls.def(
+        "__getitem__",
+        [asarray](const Tag& self, std::variant<py::typing::Iterable<Native>, py::typing::Iterable<bool>> item) -> py::array_t<Native> {
+            throw std::runtime_error("This is not accessible");
+        },
+        py::arg("item"));
     cls.def(
         "__setitem__",
-        [asarray](const Tag& self, py::object item, py::object value) {
+        [asarray](const Tag& self, Amulet::pybind11_extensions::PyObjectCpp<py::int_> item, Amulet::pybind11_extensions::PyObjectCpp<Native> value) {
             asarray(self)[item] = value;
-        });
+        },
+        py::arg("item"), py::arg("value"));
+    cls.def(
+        "__setitem__",
+        [asarray](const Tag& self, py::slice, py::typing::Iterable<Native>) {
+            throw std::runtime_error("This is not accessible");
+        },
+        py::arg("item"), py::arg("value"));
+    cls.def(
+        "__setitem__",
+        [asarray](const Tag& self, std::variant<py::typing::Iterable<std::int64_t>, py::typing::Iterable<bool>>, py::typing::Iterable<std::int64_t>) {
+            throw std::runtime_error("This is not accessible");
+        },
+        py::arg("item"), py::arg("value"));
     cls.def(
         "__contains__",
-        [asarray](const Tag& self, py::object value) {
-            asarray(self).contains(value);
-        });
+        [asarray](const Tag& self, py::object value) -> py::bool_ {
+            return asarray(self).contains(value);
+        },
+        py::arg("item"));
 }
 
 void init_array(py::module& m)

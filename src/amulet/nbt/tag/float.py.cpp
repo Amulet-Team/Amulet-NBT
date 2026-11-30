@@ -1,9 +1,9 @@
-#include <fstream>
-#include <string>
-
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+
+#include <fstream>
+#include <string>
 
 #include <amulet/zlib/zlib.hpp>
 
@@ -38,8 +38,8 @@ void init_float_tag(py::module& m, std::string name)
             "The returned data is immutable so changes will not mirror the instance."));
     cls.def_property_readonly(
         "py_data",
-        [](const Tag& self) -> Native {
-            return self;
+        [](const Tag& self) -> py::object {
+            return py::cast(static_cast<Native>(self));
         },
         py::doc(
             "A python representation of the class. Note that the return type is undefined and may change in the future.\n"

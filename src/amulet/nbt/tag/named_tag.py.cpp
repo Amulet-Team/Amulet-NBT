@@ -1,18 +1,14 @@
+#include <pybind11/operators.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
 #include <bit>
-#include <filesystem>
 #include <fstream>
 #include <ios>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <variant>
-
-#include <pybind11/operators.h>
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
-#include <pybind11/stl/filesystem.h>
-
-#include <amulet/pybind11_extensions/builtins.hpp>
 
 #include <amulet/zlib/zlib.hpp>
 

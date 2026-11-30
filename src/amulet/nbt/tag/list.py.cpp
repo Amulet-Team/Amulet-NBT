@@ -213,7 +213,6 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         [](Amulet::NBT::ListTagIterator& self) {
             return self;
         });
-
     ListTag.attr("__type_params__") = py::make_tuple(
         py::module::import("typing").attr("TypeVar")(
             "TagT",

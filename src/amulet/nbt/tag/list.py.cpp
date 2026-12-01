@@ -1,3 +1,8 @@
+#include <pybind11/operators.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/pytypes.h>
+#include <pybind11/stl.h>
+
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -5,15 +10,11 @@
 #include <fstream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <variant>
 #include <vector>
-
-#include <pybind11/operators.h>
-#include <pybind11/pybind11.h>
-#include <pybind11/pytypes.h>
-#include <pybind11/stl.h>
 
 #include <amulet/zlib/zlib.hpp>
 
@@ -57,7 +58,7 @@ namespace NBT {
 } // namespace NBT
 } // namespace Amulet
 
-void ListTag_extend(Amulet::NBT::ListTag& tag, py::object value)
+static void ListTag_extend(Amulet::NBT::ListTag& tag, py::object value)
 {
     // The caller must ensure value is not tag
     auto it = py::iter(value);
@@ -195,6 +196,21 @@ namespace detail {
 } // namespace detail
 } // namespace pybind11
 
+static py::typing::List<TagNodeT> ListTag_py_list(const Amulet::NBT::ListTag& self)
+{
+    py::typing::List<TagNodeT> list;
+    std::visit([&list](auto&& vec) {
+        using T = std::decay_t<decltype(vec)>;
+        if constexpr (!std::is_same_v<T, std::monostate>) {
+            for (const auto& tag : vec) {
+                list.append(tag);
+            }
+        }
+    },
+        self);
+    return list;
+}
+
 using Self = Amulet::pybind11_extensions::PyObjectStr<"typing.Self">;
 
 void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
@@ -213,73 +229,94 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         [](Amulet::NBT::ListTagIterator& self) {
             return self;
         });
+
+    auto ByteTag = py::type::of<Amulet::NBT::ByteTag>();
+    auto ShortTag = py::type::of<Amulet::NBT::ShortTag>();
+    auto IntTag = py::type::of<Amulet::NBT::IntTag>();
+    auto LongTag = py::type::of<Amulet::NBT::LongTag>();
+    auto FloatTag = py::type::of<Amulet::NBT::FloatTag>();
+    auto DoubleTag = py::type::of<Amulet::NBT::DoubleTag>();
+    auto ByteArrayTag = py::type::of<Amulet::NBT::ByteArrayTag>();
+    auto StringTag = py::type::of<Amulet::NBT::StringTag>();
+    auto CompoundTag = py::type::of<Amulet::NBT::CompoundTag>();
+    auto IntArrayTag = py::type::of<Amulet::NBT::IntArrayTag>();
+    auto LongArrayTag = py::type::of<Amulet::NBT::LongArrayTag>();
+    auto AnyNBT = ByteTag | ShortTag | IntTag | LongTag | FloatTag | DoubleTag | ByteArrayTag | StringTag | ListTag | CompoundTag | IntArrayTag | LongArrayTag;
+
     ListTag.attr("__type_params__") = py::make_tuple(
         py::module::import("typing").attr("TypeVar")(
             "TagT",
-            py::type::of<Amulet::NBT::ByteTag>(),
-            py::type::of<Amulet::NBT::ShortTag>(),
-            py::type::of<Amulet::NBT::IntTag>(),
-            py::type::of<Amulet::NBT::LongTag>(),
-            py::type::of<Amulet::NBT::FloatTag>(),
-            py::type::of<Amulet::NBT::DoubleTag>(),
-            py::type::of<Amulet::NBT::ByteArrayTag>(),
-            py::type::of<Amulet::NBT::StringTag>(),
-            py::type::of<Amulet::NBT::ListTag>(),
-            py::type::of<Amulet::NBT::CompoundTag>(),
-            py::type::of<Amulet::NBT::IntArrayTag>(),
-            py::type::of<Amulet::NBT::LongArrayTag>()));
+            ByteTag,
+            ShortTag,
+            IntTag,
+            LongTag,
+            FloatTag,
+            DoubleTag,
+            ByteArrayTag,
+            StringTag,
+            ListTag,
+            CompoundTag,
+            IntArrayTag,
+            LongArrayTag,
+            AnyNBT,
+            py::arg("default") = AnyNBT));
     ListTag.def_property_readonly_static("tag_id", [](py::object) { return 9; });
     ListTag.def(
-        py::init([](
-                     Amulet::pybind11_extensions::PyObjectCpp<
-                         std::variant<
-                             py::typing::Iterable<Amulet::NBT::ByteTag>,
-                             py::typing::Iterable<Amulet::NBT::ShortTag>,
-                             py::typing::Iterable<Amulet::NBT::IntTag>,
-                             py::typing::Iterable<Amulet::NBT::LongTag>,
-                             py::typing::Iterable<Amulet::NBT::FloatTag>,
-                             py::typing::Iterable<Amulet::NBT::DoubleTag>,
-                             py::typing::Iterable<Amulet::NBT::StringTag>,
-                             py::typing::Iterable<Amulet::NBT::ListTag>,
-                             py::typing::Iterable<Amulet::NBT::CompoundTag>,
-                             py::typing::Iterable<Amulet::NBT::ByteArrayTag>,
-                             py::typing::Iterable<Amulet::NBT::IntArrayTag>,
-                             py::typing::Iterable<Amulet::NBT::LongArrayTag>>>
-                         value,
-                     std::uint8_t element_tag_id) {
-            Amulet::NBT::ListTagPtr tag = std::make_shared<Amulet::NBT::ListTag>();
-            switch (element_tag_id) {
-#define CASE(ID, TAG_NAME, TAG, TAG_STORAGE, LIST_TAG) \
-    case ID:                                           \
-        tag->emplace<LIST_TAG>();                      \
-        break;
-                FOR_EACH_LIST_TAG2(CASE)
-            default:
-                throw std::invalid_argument("element_tag_id must be in the range 0-12");
-#undef CASE
-            }
-            ListTag_extend(*tag, value);
-            return tag;
-        }),
+        py::init(
+            [](py::typing::Iterable<TagNodeT> value, std::uint8_t element_tag_id) {
+                Amulet::NBT::ListTagPtr tag = std::make_shared<Amulet::NBT::ListTag>();
+                switch (element_tag_id) {
+                case 0:
+                    tag->emplace<std::monostate>();
+                    break;
+                case 1:
+                    tag->emplace<Amulet::NBT::ByteListTag>();
+                    break;
+                case 2:
+                    tag->emplace<Amulet::NBT::ShortListTag>();
+                    break;
+                case 3:
+                    tag->emplace<Amulet::NBT::IntListTag>();
+                    break;
+                case 4:
+                    tag->emplace<Amulet::NBT::LongListTag>();
+                    break;
+                case 5:
+                    tag->emplace<Amulet::NBT::FloatListTag>();
+                    break;
+                case 6:
+                    tag->emplace<Amulet::NBT::DoubleListTag>();
+                    break;
+                case 7:
+                    tag->emplace<Amulet::NBT::ByteArrayListTag>();
+                    break;
+                case 8:
+                    tag->emplace<Amulet::NBT::StringListTag>();
+                    break;
+                case 9:
+                    tag->emplace<Amulet::NBT::ListListTag>();
+                    break;
+                case 10:
+                    tag->emplace<Amulet::NBT::CompoundListTag>();
+                    break;
+                case 11:
+                    tag->emplace<Amulet::NBT::IntArrayListTag>();
+                    break;
+                case 12:
+                    tag->emplace<Amulet::NBT::LongArrayListTag>();
+                    break;
+                default:
+                    throw std::invalid_argument("element_tag_id must be in the range 0-12");
+                }
+                ListTag_extend(*tag, value);
+                return tag;
+            }),
         py::arg("tags") = py::tuple(), py::arg("element_tag_id") = 1);
     ListTag.attr("__class_getitem__") = PyClassMethod_New(
         py::cpp_function([](const py::type& cls, const py::args& args) { return cls; }).ptr());
-    auto py_getter = [](const Amulet::NBT::ListTag& self) {
-        py::typing::List<TagNodeT> list;
-        std::visit([&list](auto&& vec) {
-            using T = std::decay_t<decltype(vec)>;
-            if constexpr (!std::is_same_v<T, std::monostate>) {
-                for (const auto& tag : vec) {
-                    list.append(tag);
-                }
-            }
-        },
-            self);
-        return list;
-    };
     ListTag.def_property_readonly(
         "py_list",
-        py_getter,
+        &ListTag_py_list,
         py::doc(
             "A python list representation of the class.\n"
             "\n"
@@ -287,8 +324,8 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
             "Use the public API to modify the internal data.\n"));
     ListTag.def_property_readonly(
         "py_data",
-        [py_getter](const Amulet::NBT::ListTag& self) -> py::object {
-            return py_getter(self);
+        [](const Amulet::NBT::ListTag& self) -> py::object {
+            return ListTag_py_list(self);
         },
         py::doc(
             "A python representation of the class. Note that the return type is undefined and may change in the future.\n"
@@ -302,9 +339,7 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
             std::string out = "amulet.nbt.ListTag([";
             std::visit([&out](auto&& vec) {
                 using T = std::decay_t<decltype(vec)>;
-                if constexpr (std::is_same_v<T, std::monostate>) {
-                    // do nothing
-                } else {
+                if constexpr (!std::is_same_v<T, std::monostate>) {
                     for (size_t i = 0; i < vec.size(); i++) {
                         if (i != 0) {
                             out += ", ";
@@ -387,7 +422,7 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
     };
     ListTag.def_property_readonly(
         "element_class",
-        [NBTClasses](const Amulet::NBT::ListTag& self) -> Amulet::pybind11_extensions::PyObjectCpp<std::variant<py::typing::Type<TagNodeT>, std::monostate>> {
+        [NBTClasses](const Amulet::NBT::ListTag& self) -> Amulet::pybind11_extensions::PyObjectCpp<std::optional<py::typing::Type<TagNodeT>>> {
             return NBTClasses[self.index()];
         },
         py::doc("The python class for the tag type contained in this list or None if the list tag is in the 0 state."));
@@ -424,7 +459,7 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         });
     ListTag.def(
         "__contains__",
-        [](const Amulet::NBT::ListTag& self, Amulet::NBT::TagNode item) {
+        [](const Amulet::NBT::ListTag& self, TagNodeT item) {
             return std::visit([&self](auto&& tag) {
                 using T = std::decay_t<decltype(tag)>;
                 if (std::holds_alternative<std::vector<T>>(self)) {
@@ -469,10 +504,10 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
             },
                 node);
         },
-        py::arg("item"), py::arg("tag"));
+        py::arg("index"), py::arg("tag"));
     ListTag.def(
         "__setitem__",
-        [](Amulet::NBT::ListTag& self, const py::slice& slice, py::object values) {
+        [](Amulet::NBT::ListTag& self, const py::slice& slice, py::typing::Iterable<TagNodeT> values) {
             // Cast values to a list to get a consistent format
             auto list = py::list(values);
             if (list) {
@@ -580,7 +615,7 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         py::arg("tags"));
     ListTag.def(
         "pop",
-        [](Amulet::NBT::ListTag& self, Py_ssize_t item) {
+        [](Amulet::NBT::ListTag& self, Py_ssize_t item) -> TagNodeT {
             return ListTag_pop<Py_ssize_t>(self, item);
         },
         py::arg("index") = -1);
@@ -601,7 +636,8 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         [](Amulet::NBT::ListTagPtr self, py::typing::Iterable<TagNodeT> value) -> Self {
             ListTag_extend(*self, py::list(value));
             return py::cast(self);
-        });
+        },
+        py::arg("tags"));
     ListTag.def(
         "copy",
         [](const Amulet::NBT::ListTag& self) -> Self {

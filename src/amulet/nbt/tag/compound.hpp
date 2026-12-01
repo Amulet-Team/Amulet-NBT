@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -34,6 +35,20 @@ namespace NBT {
         IntArrayTagPtr,
         LongArrayTagPtr>
         TagNode;
+
+    template <typename T>
+    concept IsTagNodeElement = std::same_as<T, ByteTag>
+        || std::same_as<T, ShortTag>
+        || std::same_as<T, IntTag>
+        || std::same_as<T, LongTag>
+        || std::same_as<T, FloatTag>
+        || std::same_as<T, DoubleTag>
+        || std::same_as<T, ByteArrayTagPtr>
+        || std::same_as<T, StringTag>
+        || std::same_as<T, ListTagPtr>
+        || std::same_as<T, CompoundTagPtr>
+        || std::same_as<T, IntArrayTagPtr>
+        || std::same_as<T, LongArrayTagPtr>;
 
     typedef std::unordered_map<std::string, TagNode> CompoundTagNative;
 

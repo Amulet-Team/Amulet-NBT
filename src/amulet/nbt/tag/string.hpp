@@ -16,10 +16,7 @@ namespace NBT {
 
         StringTag() = default;
         StringTag(const std::string& value)
-            : std::string(value)
-        {
-        }
-
+            : std::string(value) { };
         StringTag(std::string&& value) noexcept
             : std::string(std::move(value))
         {

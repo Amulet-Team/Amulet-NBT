@@ -2,6 +2,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/pytypes.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <algorithm>
 #include <array>
@@ -376,7 +377,7 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         });
     ListTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::ListTag& self, py::object) -> Self {
+        [](const Amulet::NBT::ListTag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) -> Self {
             return py::cast(std::make_shared<Amulet::NBT::ListTag>(deep_copy(self)));
         },
         py::arg("memo") = py::none());

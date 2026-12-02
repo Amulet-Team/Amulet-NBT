@@ -12,6 +12,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <pybind11/stl/filesystem.h>
+#include <pybind11/typing.h>
 
 #include <amulet/pybind11_extensions/builtins.hpp>
 
@@ -198,7 +199,7 @@ void init_abc(py::module& m)
                 ">>> tag2 = copy.copy(tag)"));
     AbstractBaseTag.def(
         "__deepcopy__",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, Amulet::pybind11_extensions::PyObjectStr<"typing.Self">, py::object>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, Amulet::pybind11_extensions::PyObjectStr<"typing.Self">, py::typing::Optional<py::typing::Dict<py::int_, py::object>>>,
         py::doc("A deep copy of the class\n"
                 "\n"
                 ">>> import copy\n"

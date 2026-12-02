@@ -1,6 +1,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <amulet/pybind11_extensions/builtins.hpp>
 
@@ -84,7 +85,7 @@ void init_int_tag(py::module& m, std::string name)
         });
     cls.def(
         "__deepcopy__",
-        [](const Tag& self, py::object) {
+        [](const Tag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) {
             return deep_copy(self);
         },
         py::arg("memo") = py::none());

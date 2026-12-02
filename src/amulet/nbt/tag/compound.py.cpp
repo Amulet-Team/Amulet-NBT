@@ -1,6 +1,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <amulet/pybind11_extensions/iterable.hpp>
 #include <amulet/pybind11_extensions/mapping.hpp>
@@ -199,7 +200,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
     CompoundTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::CompoundTag& self, py::object) {
+        [](const Amulet::NBT::CompoundTag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) {
             return deep_copy(self);
         },
         py::arg("memo") = py::none());

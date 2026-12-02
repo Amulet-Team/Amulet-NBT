@@ -4,6 +4,8 @@ import itertools
 import unittest
 import faulthandler
 from contextlib import contextmanager
+from typing import assert_type
+from collections.abc import Iterator
 
 faulthandler.enable()
 
@@ -27,6 +29,7 @@ from amulet.nbt import (
     LongArrayTag,
     read_snbt,
     read_nbt,
+    AnyNBT,
 )
 
 
@@ -179,22 +182,21 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
                 self.assertEqual(tag, tag2)
 
     def test_copy(self) -> None:
-        tag = CompoundTag(
-            {
-                "byte": ByteTag(1),
-                "short": ShortTag(1),
-                "int": IntTag(1),
-                "long": LongTag(1),
-                "float": FloatTag(1),
-                "double": DoubleTag(1),
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "string": StringTag("hello world"),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data: dict[str, AnyNBT] = {
+            "byte": ByteTag(1),
+            "short": ShortTag(1),
+            "int": IntTag(1),
+            "long": LongTag(1),
+            "float": FloatTag(1),
+            "double": DoubleTag(1),
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "string": StringTag("hello world"),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.copy(tag)
 
         # check the root data is copied
@@ -233,45 +235,43 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         self.assertEqual(LongArrayTag([1, 2, 3]), tag2["long_array"])
 
         # Make sure the contained data is shared
-        tag = CompoundTag(
-            {
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data = {
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.copy(tag)
 
-        tag["list"].append(ByteTag())
+        tag.get_list("list", raise_errors=True).append(ByteTag())
         self.assertEqual(ListTag([ByteTag()]), tag2["list"])
-        tag["compound"]["key"] = ByteTag()
+        tag.get_compound("compound", raise_errors=True)["key"] = ByteTag()
         self.assertEqual(CompoundTag({"key": ByteTag()}), tag2["compound"])
-        tag["byte_array"][0] = 10
+        tag.get_byte_array("byte_array", raise_errors=True)[0] = 10
         self.assertEqual(ByteArrayTag([10, 2, 3]), tag2["byte_array"])
-        tag["int_array"][0] = 10
+        tag.get_int_array("int_array", raise_errors=True)[0] = 10
         self.assertEqual(IntArrayTag([10, 2, 3]), tag2["int_array"])
-        tag["long_array"][0] = 10
+        tag.get_long_array("long_array", raise_errors=True)[0] = 10
         self.assertEqual(LongArrayTag([10, 2, 3]), tag2["long_array"])
 
     def test_deepcopy(self) -> None:
-        tag = CompoundTag(
-            {
-                "byte": ByteTag(1),
-                "short": ShortTag(1),
-                "int": IntTag(1),
-                "long": LongTag(1),
-                "float": FloatTag(1),
-                "double": DoubleTag(1),
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "string": StringTag("hello world"),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data: dict[str, AnyNBT] = {
+            "byte": ByteTag(1),
+            "short": ShortTag(1),
+            "int": IntTag(1),
+            "long": LongTag(1),
+            "float": FloatTag(1),
+            "double": DoubleTag(1),
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "string": StringTag("hello world"),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.deepcopy(tag)
 
         # check the root data is copied
@@ -310,26 +310,25 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         self.assertEqual(LongArrayTag([1, 2, 3]), tag2["long_array"])
 
         # Make sure the contained data is not shared
-        tag = CompoundTag(
-            {
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data = {
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.deepcopy(tag)
 
-        tag["list"].append(ByteTag())
+        tag.get_list("list", raise_errors=True).append(ByteTag())
         self.assertEqual(ListTag(), tag2["list"])
-        tag["compound"]["key"] = ByteTag()
+        tag.get_compound("compound", raise_errors=True)["key"] = ByteTag()
         self.assertEqual(CompoundTag(), tag2["compound"])
-        tag["byte_array"][0] = 10
+        tag.get_byte_array("byte_array", raise_errors=True)[0] = 10
         self.assertEqual(ByteArrayTag([1, 2, 3]), tag2["byte_array"])
-        tag["int_array"][0] = 10
+        tag.get_int_array("int_array", raise_errors=True)[0] = 10
         self.assertEqual(IntArrayTag([1, 2, 3]), tag2["int_array"])
-        tag["long_array"][0] = 10
+        tag.get_long_array("long_array", raise_errors=True)[0] = 10
         self.assertEqual(LongArrayTag([1, 2, 3]), tag2["long_array"])
 
         tag = CompoundTag()
@@ -472,7 +471,7 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
 
     def test_pop_typed(self) -> None:
         @contextmanager
-        def compound_manager(pops: bool):
+        def compound_manager(pops: bool) -> Iterator[CompoundTag]:
             comp_ = CompoundTag(key=tag)
             yield comp_
             if pops:
@@ -618,13 +617,13 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         with self.assertRaises(TypeError):
             c.update(key=None)  # type: ignore
 
-        d = {
+        data = {
             "key1": StringTag("val1"),
             "key2": StringTag("val2"),
             "key3": StringTag("val3"),
         }
-        c.update(d)
-        self.assertEqual(CompoundTag(d), c)
+        c.update(data)
+        self.assertEqual(CompoundTag(data), c)
 
         c.update({"key4": StringTag("val4")})
         self.assertEqual(
@@ -953,6 +952,128 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
             read_snbt("{a:5, b:}")
         with self.assertRaises(ValueError):
             read_snbt("{a:5 b:6}")
+
+    @unittest.skip("static type checking")
+    # def test_get_type_hints[KeyT: (str, bytes, str | bytes)](self, key: KeyT) -> None:
+    def test_get_type_hints(self, key: str) -> None:
+        tag = CompoundTag()
+
+        # key only
+        a = tag.get(key)
+        assert_type(a, AnyNBT | None)
+
+        # key and default
+        b = tag.get(key, None)
+        assert_type(b, AnyNBT | None)
+        c = tag.get(key, ByteTag())
+        assert_type(c, AnyNBT)
+        d = tag.get(key, "test")
+        assert_type(d, AnyNBT | str)
+
+        # key and cls
+        e = tag.get(key, cls=AbstractBaseMutableTag)
+        assert_type(e, AbstractBaseMutableTag | None)
+        f = tag.get(key, cls=IntTag)
+        assert_type(f, IntTag | None)
+
+        # key, default and cls
+        g = tag.get(key, None, cls=AbstractBaseMutableTag)
+        assert_type(g, AbstractBaseMutableTag | None)
+        h = tag.get(key, "test", cls=IntTag)
+        assert_type(h, IntTag | str)
+
+    @unittest.skip("static type checking")
+    # def test_get_byte_type_hints[KeyT: (str, bytes, str | bytes)](
+    def test_get_byte_type_hints(
+        self, key: str, bool_value: bool, default: ByteTag | None
+    ) -> None:
+        tag = CompoundTag()
+
+        # key only
+        a = tag.get_byte(key)
+        assert_type(a, ByteTag | None)
+
+        # key and default
+        b = tag.get_byte(key, default=None)
+        assert_type(b, ByteTag | None)
+        c = tag.get_byte(key, default=ByteTag())
+        assert_type(c, ByteTag)
+        d = tag.get_byte(key, default=default)
+        assert_type(d, ByteTag | None)
+
+        # key and raise_errors
+        e = tag.get_byte(key, raise_errors=False)
+        assert_type(e, ByteTag | None)
+        f = tag.get_byte(key, raise_errors=True)
+        assert_type(f, ByteTag)
+        g = tag.get_byte(key, raise_errors=bool_value)
+        assert_type(g, ByteTag | None)
+
+        # key, default and raise_errors
+        h = tag.get_byte(key, default=None, raise_errors=False)
+        assert_type(h, ByteTag | None)
+        i = tag.get_byte(key, default=None, raise_errors=True)
+        assert_type(i, ByteTag)
+        j = tag.get_byte(key, default=None, raise_errors=bool_value)
+        assert_type(j, ByteTag | None)
+        k = tag.get_byte(key, default=ByteTag(), raise_errors=False)
+        assert_type(k, ByteTag)
+        l = tag.get_byte(key, default=ByteTag(), raise_errors=True)
+        assert_type(l, ByteTag)
+        m = tag.get_byte(key, default=ByteTag(), raise_errors=bool_value)
+        assert_type(m, ByteTag)
+        n = tag.get_byte(key, default=default, raise_errors=False)
+        assert_type(n, ByteTag | None)
+        o = tag.get_byte(key, default=default, raise_errors=True)
+        assert_type(o, ByteTag)
+        p = tag.get_byte(key, default=default, raise_errors=bool_value)
+        assert_type(p, ByteTag | None)
+
+    @unittest.skip("static type checking")
+    def test_pop_type_hints[KeyT: (str, bytes, str | bytes)](
+        self, key: KeyT, bool_value: bool, default: ByteTag | None
+    ) -> None:
+        tag = CompoundTag()
+
+        # key only
+        a = tag.pop_byte(key)
+        assert_type(a, ByteTag | None)
+
+        # key and default
+        b = tag.pop_byte(key, default=None)
+        assert_type(b, ByteTag | None)
+        c = tag.pop_byte(key, default=ByteTag())
+        assert_type(c, ByteTag)
+        d = tag.pop_byte(key, default=default)
+        assert_type(d, ByteTag | None)
+
+        # key and raise_errors
+        e = tag.pop_byte(key, raise_errors=False)
+        assert_type(e, ByteTag | None)
+        f = tag.pop_byte(key, raise_errors=True)
+        assert_type(f, ByteTag)
+        g = tag.pop_byte(key, raise_errors=bool_value)
+        assert_type(g, ByteTag | None)
+
+        # key, default and raise_errors
+        h = tag.pop_byte(key, default=None, raise_errors=False)
+        assert_type(h, ByteTag | None)
+        i = tag.pop_byte(key, default=None, raise_errors=True)
+        assert_type(i, ByteTag)
+        j = tag.pop_byte(key, default=None, raise_errors=bool_value)
+        assert_type(j, ByteTag | None)
+        k = tag.pop_byte(key, default=ByteTag(), raise_errors=False)
+        assert_type(k, ByteTag)
+        l = tag.pop_byte(key, default=ByteTag(), raise_errors=True)
+        assert_type(l, ByteTag)
+        m = tag.pop_byte(key, default=ByteTag(), raise_errors=bool_value)
+        assert_type(m, ByteTag)
+        n = tag.pop_byte(key, default=default, raise_errors=False)
+        assert_type(n, ByteTag | None)
+        o = tag.pop_byte(key, default=default, raise_errors=True)
+        assert_type(o, ByteTag)
+        p = tag.pop_byte(key, default=default, raise_errors=bool_value)
+        assert_type(p, ByteTag | None)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <fstream>
 #include <string>
@@ -72,10 +73,10 @@ void init_float_tag(py::module& m, std::string name)
         });
     cls.def(
         "__deepcopy__",
-        [](const Tag& self, py::dict) {
+        [](const Tag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     cls.def(
         "__hash__",
         [](const Tag& self) {

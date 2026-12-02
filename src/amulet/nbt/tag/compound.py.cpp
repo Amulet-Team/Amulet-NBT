@@ -264,7 +264,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         },
         py::arg("key"), py::arg("default") = py::none(), py::arg_v("cls", AbstractBaseTag, "amulet.nbt.AbstractBaseTag"),
         py::doc(
-            "get[DefaultT, TagT](self: amulet.nbt.CompoundTag, key: str, default: DefaultT = None, cls: type[TagT] = amulet.nbt.AbstractBaseTag) -> TagT | DefaultT\n"
+            "get[DefaultT = None, TagT = AnyNBT](self: amulet.nbt.CompoundTag, key: str, default: DefaultT = None, cls: type[TagT] = AnyNBT) -> TagT | DefaultT\n"
             "\n"
             "Get an item from the CompoundTag.\n"
             "\n"

@@ -41,29 +41,47 @@ TagNameMap = {
 
 
 class AbstractBaseTestCase(ABC):
-    int_types: tuple[type[AbstractBaseIntTag], ...] = (
+    int_types: tuple[type[ByteTag | ShortTag | IntTag | LongTag], ...] = (
         ByteTag,
         ShortTag,
         IntTag,
         LongTag,
     )
-    float_types: tuple[type[AbstractBaseFloatTag], ...] = (
+    float_types: tuple[type[FloatTag | DoubleTag], ...] = (
         FloatTag,
         DoubleTag,
     )
-    numerical_types: tuple[type[AbstractBaseNumericTag], ...] = int_types + float_types
-    string_types: tuple[type[StringTag]] = (StringTag,)
-    array_types: tuple[type[AbstractBaseArrayTag], ...] = (
+    numerical_types: tuple[type[ByteTag | ShortTag | IntTag | LongTag | FloatTag | DoubleTag], ...] = (
+        ByteTag,
+        ShortTag,
+        IntTag,
+        LongTag,
+        FloatTag,
+        DoubleTag,
+    )
+    string_types: tuple[type[StringTag], ...] = (StringTag,)
+    array_types: tuple[type[ByteArrayTag | IntArrayTag | LongArrayTag], ...] = (
         ByteArrayTag,
         IntArrayTag,
         LongArrayTag,
     )
-    container_types: tuple[type[ListTag | CompoundTag]] = (
+    container_types: tuple[type[ListTag | CompoundTag], ...] = (
         ListTag,
         CompoundTag,
     )
-    nbt_types: tuple[type[AbstractBaseTag], ...] = (
-        numerical_types + string_types + array_types + container_types
+    nbt_types: tuple[type[ByteTag | ShortTag | IntTag | LongTag | FloatTag | DoubleTag | StringTag | ByteArrayTag | IntArrayTag | LongArrayTag | ListTag | CompoundTag], ...] = (
+        ByteTag,
+        ShortTag,
+        IntTag,
+        LongTag,
+        FloatTag,
+        DoubleTag,
+        StringTag,
+        ByteArrayTag,
+        IntArrayTag,
+        LongArrayTag,
+        ListTag,
+        CompoundTag,
     )
 
     not_nbt: tuple[Any, ...] = (None, True, False, 0, 0.0, "str", [], {}, set())

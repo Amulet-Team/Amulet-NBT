@@ -5,6 +5,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <amulet/zlib/zlib.hpp>
 
@@ -106,10 +107,10 @@ void init_string(py::module& m)
         });
     StringTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::StringTag& self, py::dict) {
+        [](const Amulet::NBT::StringTag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     StringTag.def(
         "__hash__",
         [](const Amulet::NBT::StringTag& self) {

@@ -12,6 +12,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <pybind11/stl/filesystem.h>
+#include <pybind11/typing.h>
 
 #include <amulet/pybind11_extensions/builtins.hpp>
 
@@ -157,6 +158,10 @@ void init_abc(py::module& m)
             "    If a string will be multi-line SNBT with this string as the indentation.\n"
             ":return: The SNBT string."));
     AbstractBaseTag.def(
+        "__hash__",
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::int_>,
+        "A hash of the data in the class.");
+    AbstractBaseTag.def(
         "__eq__",
         abstract_method<const Amulet::NBT::AbstractBaseTag&, bool, Amulet::pybind11_extensions::PyObjectStr<"typing.Self">>,
         "Check if the instance is equal to another instance.\n"
@@ -205,10 +210,6 @@ void init_abc(py::module& m)
 
     py::classh<Amulet::NBT::AbstractBaseImmutableTag, Amulet::NBT::AbstractBaseTag> AbstractBaseImmutableTag(m, "AbstractBaseImmutableTag",
         "Abstract Base Class for all immutable tag classes");
-    AbstractBaseImmutableTag.def(
-        "__hash__",
-        abstract_method<const Amulet::NBT::AbstractBaseImmutableTag&, py::int_>,
-        "A hash of the data in the class.");
 
     py::classh<Amulet::NBT::AbstractBaseNumericTag, Amulet::NBT::AbstractBaseImmutableTag> AbstractBaseNumericTag(m, "AbstractBaseNumericTag",
         "Abstract Base Class for all numeric tag classes");

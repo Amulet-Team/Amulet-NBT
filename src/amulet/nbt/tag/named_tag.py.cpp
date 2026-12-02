@@ -1,6 +1,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <bit>
 #include <fstream>
@@ -251,10 +252,10 @@ void init_named_tag(py::module& m)
         });
     NamedTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::NamedTag& self, py::dict) {
+        [](const Amulet::NBT::NamedTag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     NamedTag.def(
         "__eq__",
         [](const Amulet::NBT::NamedTag& self, const Amulet::NBT::NamedTag& other) {

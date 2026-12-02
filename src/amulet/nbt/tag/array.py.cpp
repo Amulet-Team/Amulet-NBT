@@ -11,6 +11,7 @@
 #include <pybind11/operators.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/typing.h>
 
 #include <amulet/zlib/zlib.hpp>
 
@@ -154,10 +155,10 @@ void init_array_tag(py::module& m)
         });
     cls.def(
         "__deepcopy__",
-        [](const Tag& self, py::dict) {
+        [](const Tag& self, py::typing::Optional<py::typing::Dict<py::int_, py::object>>) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     cls.def(
         "__eq__",
         [](const Tag& self, const Tag& other) {

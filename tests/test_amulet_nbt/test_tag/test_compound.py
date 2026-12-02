@@ -4,6 +4,7 @@ import itertools
 import unittest
 import faulthandler
 from contextlib import contextmanager
+from typing import assert_type
 
 faulthandler.enable()
 
@@ -953,6 +954,98 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
             read_snbt("{a:5, b:}")
         with self.assertRaises(ValueError):
             read_snbt("{a:5 b:6}")
+
+    @unittest.skip("static type checking")
+    def test_get_type_hints[KeyT: (str, bytes, str | bytes)](
+        self, key: KeyT, bool_value: bool, default: ByteTag | None
+    ) -> None:
+        tag = CompoundTag()
+
+        # key only
+        a = tag.get_byte(key)
+        assert_type(a, ByteTag | None)
+
+        # key and default
+        b = tag.get_byte(key, default=None)
+        assert_type(b, ByteTag | None)
+        c = tag.get_byte(key, default=ByteTag())
+        assert_type(c, ByteTag)
+        d = tag.get_byte(key, default=default)
+        assert_type(d, ByteTag | None)
+
+        # key and raise_errors
+        e = tag.get_byte(key, raise_errors=False)
+        assert_type(e, ByteTag | None)
+        f = tag.get_byte(key, raise_errors=True)
+        assert_type(f, ByteTag)
+        g = tag.get_byte(key, raise_errors=bool_value)
+        assert_type(g, ByteTag | None)
+
+        # key, default and raise_errors
+        h = tag.get_byte(key, default=None, raise_errors=False)
+        assert_type(h, ByteTag | None)
+        i = tag.get_byte(key, default=None, raise_errors=True)
+        assert_type(i, ByteTag)
+        j = tag.get_byte(key, default=None, raise_errors=bool_value)
+        assert_type(j, ByteTag | None)
+        k = tag.get_byte(key, default=ByteTag(), raise_errors=False)
+        assert_type(k, ByteTag)
+        l = tag.get_byte(key, default=ByteTag(), raise_errors=True)
+        assert_type(l, ByteTag)
+        m = tag.get_byte(key, default=ByteTag(), raise_errors=bool_value)
+        assert_type(m, ByteTag)
+        n = tag.get_byte(key, default=default, raise_errors=False)
+        assert_type(n, ByteTag | None)
+        o = tag.get_byte(key, default=default, raise_errors=True)
+        assert_type(o, ByteTag)
+        p = tag.get_byte(key, default=default, raise_errors=bool_value)
+        assert_type(p, ByteTag | None)
+
+    @unittest.skip("static type checking")
+    def test_pop_type_hints[KeyT: (str, bytes, str | bytes)](
+        self, key: KeyT, bool_value: bool, default: ByteTag | None
+    ) -> None:
+        tag = CompoundTag()
+
+        # key only
+        a = tag.pop_byte(key)
+        assert_type(a, ByteTag | None)
+
+        # key and default
+        b = tag.pop_byte(key, default=None)
+        assert_type(b, ByteTag | None)
+        c = tag.pop_byte(key, default=ByteTag())
+        assert_type(c, ByteTag)
+        d = tag.pop_byte(key, default=default)
+        assert_type(d, ByteTag | None)
+
+        # key and raise_errors
+        e = tag.pop_byte(key, raise_errors=False)
+        assert_type(e, ByteTag | None)
+        f = tag.pop_byte(key, raise_errors=True)
+        assert_type(f, ByteTag)
+        g = tag.pop_byte(key, raise_errors=bool_value)
+        assert_type(g, ByteTag | None)
+
+        # key, default and raise_errors
+        h = tag.pop_byte(key, default=None, raise_errors=False)
+        assert_type(h, ByteTag | None)
+        i = tag.pop_byte(key, default=None, raise_errors=True)
+        assert_type(i, ByteTag)
+        j = tag.pop_byte(key, default=None, raise_errors=bool_value)
+        assert_type(j, ByteTag | None)
+        k = tag.pop_byte(key, default=ByteTag(), raise_errors=False)
+        assert_type(k, ByteTag)
+        l = tag.pop_byte(key, default=ByteTag(), raise_errors=True)
+        assert_type(l, ByteTag)
+        m = tag.pop_byte(key, default=ByteTag(), raise_errors=bool_value)
+        assert_type(m, ByteTag)
+        n = tag.pop_byte(key, default=default, raise_errors=False)
+        assert_type(n, ByteTag | None)
+        o = tag.pop_byte(key, default=default, raise_errors=True)
+        assert_type(o, ByteTag)
+        p = tag.pop_byte(key, default=default, raise_errors=bool_value)
+        assert_type(p, ByteTag | None)
 
 
 if __name__ == "__main__":

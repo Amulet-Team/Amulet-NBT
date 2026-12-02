@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 
 #include <amulet/nbt/common.hpp>
 #include <amulet/nbt/tag/abc.hpp>

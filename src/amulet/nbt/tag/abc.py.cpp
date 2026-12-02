@@ -38,11 +38,6 @@ void init_abc(py::module& m)
     py::exec(R"(
     import typing
 
-    class SupportsStr(typing.Protocol):
-        def __str__(self) -> str: ...
-
-    del SupportsStr.__init__
-
     class Readable(typing.Protocol):
         def read(self) -> bytes: ...
 

@@ -376,10 +376,10 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         });
     ListTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::ListTag& self, py::dict) -> Self {
+        [](const Amulet::NBT::ListTag& self, py::object) -> Self {
             return py::cast(std::make_shared<Amulet::NBT::ListTag>(deep_copy(self)));
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     ListTag.def(
         "__eq__",
         [](const Amulet::NBT::ListTag& self, const Amulet::NBT::ListTag& other) {

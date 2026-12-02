@@ -72,10 +72,10 @@ void init_float_tag(py::module& m, std::string name)
         });
     cls.def(
         "__deepcopy__",
-        [](const Tag& self, py::dict) {
+        [](const Tag& self, py::object) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     cls.def(
         "__hash__",
         [](const Tag& self) {

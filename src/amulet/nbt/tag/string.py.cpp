@@ -106,10 +106,10 @@ void init_string(py::module& m)
         });
     StringTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::StringTag& self, py::dict) {
+        [](const Amulet::NBT::StringTag& self, py::object) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     StringTag.def(
         "__hash__",
         [](const Amulet::NBT::StringTag& self) {

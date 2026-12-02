@@ -199,10 +199,10 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
     CompoundTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::CompoundTag& self, py::dict) {
+        [](const Amulet::NBT::CompoundTag& self, py::object) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     CompoundTag.def(
         "__str__",
         [](const Amulet::NBT::CompoundTag& self) {

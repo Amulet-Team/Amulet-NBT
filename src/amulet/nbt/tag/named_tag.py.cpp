@@ -251,10 +251,10 @@ void init_named_tag(py::module& m)
         });
     NamedTag.def(
         "__deepcopy__",
-        [](const Amulet::NBT::NamedTag& self, py::dict) {
+        [](const Amulet::NBT::NamedTag& self, py::object) {
             return deep_copy(self);
         },
-        py::arg("memo"));
+        py::arg("memo") = py::none());
     NamedTag.def(
         "__eq__",
         [](const Amulet::NBT::NamedTag& self, const Amulet::NBT::NamedTag& other) {

@@ -617,13 +617,13 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         with self.assertRaises(TypeError):
             c.update(key=None)  # type: ignore
 
-        d = {
+        data = {
             "key1": StringTag("val1"),
             "key2": StringTag("val2"),
             "key3": StringTag("val3"),
         }
-        c.update(d)
-        self.assertEqual(CompoundTag(d), c)
+        c.update(data)
+        self.assertEqual(CompoundTag(data), c)
 
         c.update({"key4": StringTag("val4")})
         self.assertEqual(
@@ -954,8 +954,38 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
             read_snbt("{a:5 b:6}")
 
     @unittest.skip("static type checking")
-    def test_get_type_hints[KeyT: (str, bytes, str | bytes)](
-        self, key: KeyT, bool_value: bool, default: ByteTag | None
+    # def test_get_type_hints[KeyT: (str, bytes, str | bytes)](self, key: KeyT) -> None:
+    def test_get_type_hints(self, key: str) -> None:
+        tag = CompoundTag()
+
+        # key only
+        a = tag.get(key)
+        assert_type(a, AnyNBT | None)
+
+        # key and default
+        b = tag.get(key, None)
+        assert_type(b, AnyNBT | None)
+        c = tag.get(key, ByteTag())
+        assert_type(c, AnyNBT)
+        d = tag.get(key, "test")
+        assert_type(d, AnyNBT | str)
+
+        # key and cls
+        e = tag.get(key, cls=AbstractBaseMutableTag)
+        assert_type(e, AbstractBaseMutableTag | None)
+        f = tag.get(key, cls=IntTag)
+        assert_type(f, IntTag | None)
+
+        # key, default and cls
+        g = tag.get(key, None, cls=AbstractBaseMutableTag)
+        assert_type(g, AbstractBaseMutableTag | None)
+        h = tag.get(key, "test", cls=IntTag)
+        assert_type(h, IntTag | str)
+
+    @unittest.skip("static type checking")
+    # def test_get_byte_type_hints[KeyT: (str, bytes, str | bytes)](
+    def test_get_byte_type_hints(
+        self, key: str, bool_value: bool, default: ByteTag | None
     ) -> None:
         tag = CompoundTag()
 

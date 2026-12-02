@@ -5,6 +5,7 @@ import unittest
 import faulthandler
 from contextlib import contextmanager
 from typing import assert_type
+from collections.abc import Iterator
 
 faulthandler.enable()
 
@@ -28,6 +29,7 @@ from amulet.nbt import (
     LongArrayTag,
     read_snbt,
     read_nbt,
+    AnyNBT,
 )
 
 
@@ -180,22 +182,21 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
                 self.assertEqual(tag, tag2)
 
     def test_copy(self) -> None:
-        tag = CompoundTag(
-            {
-                "byte": ByteTag(1),
-                "short": ShortTag(1),
-                "int": IntTag(1),
-                "long": LongTag(1),
-                "float": FloatTag(1),
-                "double": DoubleTag(1),
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "string": StringTag("hello world"),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data: dict[str, AnyNBT] = {
+            "byte": ByteTag(1),
+            "short": ShortTag(1),
+            "int": IntTag(1),
+            "long": LongTag(1),
+            "float": FloatTag(1),
+            "double": DoubleTag(1),
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "string": StringTag("hello world"),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.copy(tag)
 
         # check the root data is copied
@@ -234,45 +235,43 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         self.assertEqual(LongArrayTag([1, 2, 3]), tag2["long_array"])
 
         # Make sure the contained data is shared
-        tag = CompoundTag(
-            {
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data = {
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.copy(tag)
 
-        tag["list"].append(ByteTag())
+        tag.get_list("list", raise_errors=True).append(ByteTag())
         self.assertEqual(ListTag([ByteTag()]), tag2["list"])
-        tag["compound"]["key"] = ByteTag()
+        tag.get_compound("compound", raise_errors=True)["key"] = ByteTag()
         self.assertEqual(CompoundTag({"key": ByteTag()}), tag2["compound"])
-        tag["byte_array"][0] = 10
+        tag.get_byte_array("byte_array", raise_errors=True)[0] = 10
         self.assertEqual(ByteArrayTag([10, 2, 3]), tag2["byte_array"])
-        tag["int_array"][0] = 10
+        tag.get_int_array("int_array", raise_errors=True)[0] = 10
         self.assertEqual(IntArrayTag([10, 2, 3]), tag2["int_array"])
-        tag["long_array"][0] = 10
+        tag.get_long_array("long_array", raise_errors=True)[0] = 10
         self.assertEqual(LongArrayTag([10, 2, 3]), tag2["long_array"])
 
     def test_deepcopy(self) -> None:
-        tag = CompoundTag(
-            {
-                "byte": ByteTag(1),
-                "short": ShortTag(1),
-                "int": IntTag(1),
-                "long": LongTag(1),
-                "float": FloatTag(1),
-                "double": DoubleTag(1),
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "string": StringTag("hello world"),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data: dict[str, AnyNBT] = {
+            "byte": ByteTag(1),
+            "short": ShortTag(1),
+            "int": IntTag(1),
+            "long": LongTag(1),
+            "float": FloatTag(1),
+            "double": DoubleTag(1),
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "string": StringTag("hello world"),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.deepcopy(tag)
 
         # check the root data is copied
@@ -311,26 +310,25 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         self.assertEqual(LongArrayTag([1, 2, 3]), tag2["long_array"])
 
         # Make sure the contained data is not shared
-        tag = CompoundTag(
-            {
-                "byte_array": ByteArrayTag([1, 2, 3]),
-                "list": ListTag(),
-                "compound": CompoundTag(),
-                "int_array": IntArrayTag([1, 2, 3]),
-                "long_array": LongArrayTag([1, 2, 3]),
-            }
-        )
+        data = {
+            "byte_array": ByteArrayTag([1, 2, 3]),
+            "list": ListTag(),
+            "compound": CompoundTag(),
+            "int_array": IntArrayTag([1, 2, 3]),
+            "long_array": LongArrayTag([1, 2, 3]),
+        }
+        tag = CompoundTag(data)
         tag2 = copy.deepcopy(tag)
 
-        tag["list"].append(ByteTag())
+        tag.get_list("list", raise_errors=True).append(ByteTag())
         self.assertEqual(ListTag(), tag2["list"])
-        tag["compound"]["key"] = ByteTag()
+        tag.get_compound("compound", raise_errors=True)["key"] = ByteTag()
         self.assertEqual(CompoundTag(), tag2["compound"])
-        tag["byte_array"][0] = 10
+        tag.get_byte_array("byte_array", raise_errors=True)[0] = 10
         self.assertEqual(ByteArrayTag([1, 2, 3]), tag2["byte_array"])
-        tag["int_array"][0] = 10
+        tag.get_int_array("int_array", raise_errors=True)[0] = 10
         self.assertEqual(IntArrayTag([1, 2, 3]), tag2["int_array"])
-        tag["long_array"][0] = 10
+        tag.get_long_array("long_array", raise_errors=True)[0] = 10
         self.assertEqual(LongArrayTag([1, 2, 3]), tag2["long_array"])
 
         tag = CompoundTag()
@@ -473,7 +471,7 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
 
     def test_pop_typed(self) -> None:
         @contextmanager
-        def compound_manager(pops: bool):
+        def compound_manager(pops: bool) -> Iterator[CompoundTag]:
             comp_ = CompoundTag(key=tag)
             yield comp_
             if pops:

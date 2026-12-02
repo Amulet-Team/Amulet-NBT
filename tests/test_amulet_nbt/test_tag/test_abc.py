@@ -51,7 +51,9 @@ class AbstractBaseTestCase(ABC):
         FloatTag,
         DoubleTag,
     )
-    numerical_types: tuple[type[ByteTag | ShortTag | IntTag | LongTag | FloatTag | DoubleTag], ...] = (
+    numerical_types: tuple[
+        type[ByteTag | ShortTag | IntTag | LongTag | FloatTag | DoubleTag], ...
+    ] = (
         ByteTag,
         ShortTag,
         IntTag,
@@ -69,7 +71,23 @@ class AbstractBaseTestCase(ABC):
         ListTag,
         CompoundTag,
     )
-    nbt_types: tuple[type[ByteTag | ShortTag | IntTag | LongTag | FloatTag | DoubleTag | StringTag | ByteArrayTag | IntArrayTag | LongArrayTag | ListTag | CompoundTag], ...] = (
+    nbt_types: tuple[
+        type[
+            ByteTag
+            | ShortTag
+            | IntTag
+            | LongTag
+            | FloatTag
+            | DoubleTag
+            | StringTag
+            | ByteArrayTag
+            | IntArrayTag
+            | LongArrayTag
+            | ListTag
+            | CompoundTag
+        ],
+        ...,
+    ] = (
         ByteTag,
         ShortTag,
         IntTag,

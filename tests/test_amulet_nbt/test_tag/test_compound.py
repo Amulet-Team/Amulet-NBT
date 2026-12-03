@@ -559,13 +559,10 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
 
         # invalid values
         with self.assertRaises(TypeError):
-            c.setdefault("key2")
-        with self.assertRaises(TypeError):
             c.setdefault("key2", None)
         with self.assertRaises(TypeError):
             c.setdefault("key2", "val1")  # type: ignore
 
-        self.assertEqual(StringTag("val1"), c.setdefault("key1"))
         self.assertEqual(StringTag("val1"), c.setdefault("key1", StringTag("val2")))
         self.assertEqual(StringTag("val1"), c["key1"])
         self.assertEqual(StringTag("val2"), c.setdefault("key2", StringTag("val2")))

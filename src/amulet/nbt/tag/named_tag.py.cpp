@@ -70,38 +70,38 @@ void init_named_tag(py::module& m)
 
     py::classh<Amulet::NBT::NamedTag> NamedTag(m, "NamedTag");
     NamedTag.def(
-        py::init([](std::variant<std::monostate, Amulet::NBT::TagNode> value, std::string name) {
-            return std::visit([&name](auto&& tag) {
-                using T = std::decay_t<decltype(tag)>;
-                if constexpr (std::is_same_v<T, std::monostate>) {
-                    return Amulet::NBT::NamedTag(name, std::make_shared<Amulet::NBT::CompoundTag>());
-                } else {
-                    return Amulet::NBT::NamedTag(name, tag);
-                }
-            },
-                value);
+        py::init([](std::optional<Amulet::NBT::TagNode> tag, Amulet::NBT::String name) {
+            if (tag) {
+                return Amulet::NBT::NamedTag(std::move(name), std::move(*tag));
+            } else {
+                return Amulet::NBT::NamedTag(std::move(name), std::make_shared<Amulet::NBT::CompoundTag>());
+            }
         }),
         py::arg("tag") = py::none(), py::arg("name") = "");
     NamedTag.def_property(
         "name",
-        [](const Amulet::NBT::NamedTag& self) -> py::object {
-            try {
-                return py::str(self.name);
-            } catch (py::error_already_set&) {
-                return py::bytes(self.name);
-            }
+        [](const Amulet::NBT::NamedTag& self) {
+            return self.name;
         },
-        [](Amulet::NBT::NamedTag& self, std::string name) {
-            self.name = name;
-        });
+        py::cpp_function(
+            [](Amulet::NBT::NamedTag& self, Amulet::NBT::String name) {
+                self.name = std::move(name);
+            },
+            py::is_setter(),
+            py::is_method(NamedTag),
+            py::arg("name")));
     NamedTag.def_property(
         "tag",
         [](const Amulet::NBT::NamedTag& self) {
             return self.tag_node;
         },
-        [](Amulet::NBT::NamedTag& self, Amulet::NBT::TagNode tag) {
-            self.tag_node = tag;
-        });
+        py::cpp_function(
+            [](Amulet::NBT::NamedTag& self, Amulet::NBT::TagNode tag) {
+                self.tag_node = std::move(tag);
+            },
+            py::is_setter(),
+            py::is_method(NamedTag),
+            py::arg("tag")));
     NamedTag.def(
         "to_nbt",
         [](

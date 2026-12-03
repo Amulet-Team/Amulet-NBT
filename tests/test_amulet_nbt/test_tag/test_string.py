@@ -21,8 +21,14 @@ from amulet.nbt import (
 class StringTagTestCase(AbstractBaseImmutableTagTestCase, unittest.TestCase):
     def test_constructor(self) -> None:
         StringTag("value")
-        StringTag(StringTag("value"))
+        StringTag("\udcff")
         StringTag(b"\xff")
+        StringTag(StringTag("value"))
+
+        self.assertEqual(StringTag("\udcff"), StringTag(b"\xff"))
+
+        with self.assertRaises(TypeError):
+            StringTag(None)  # type: ignore[arg-type]
 
     def test_equal(self) -> None:
         self.assertEqual(StringTag("value"), StringTag("value"))
@@ -32,21 +38,20 @@ class StringTagTestCase(AbstractBaseImmutableTagTestCase, unittest.TestCase):
 
     def test_py_data(self) -> None:
         self.assertIsInstance(StringTag("value").py_str, str)
-        self.assertIsInstance(StringTag("value").py_bytes, bytes)
-        self.assertEqual("value", StringTag("value").py_str)
-        self.assertEqual("None", StringTag(None).py_str)
+        self.assertIsInstance(StringTag(b"\xff").py_str, str)
+        self.assertIsInstance(StringTag("\udcff").py_str, str)
 
-        with self.assertRaises(UnicodeDecodeError):
-            StringTag(b"\xff").py_str
+        self.assertIsInstance(StringTag("value").py_bytes, bytes)
+        self.assertIsInstance(StringTag(b"\xff").py_bytes, bytes)
+        self.assertIsInstance(StringTag("\udcff").py_bytes, bytes)
+
+        self.assertEqual("value", StringTag("value").py_str)
+        self.assertEqual("\udcff", StringTag(b"\xff").py_str)
+        self.assertEqual("\udcff", StringTag("\udcff").py_str)
 
         self.assertEqual(b"value", StringTag("value").py_bytes)
-
-        self.assertIsInstance(StringTag("test").py_str_or_bytes, str)
-        self.assertEqual("test", StringTag("test").py_str_or_bytes)
-        self.assertIsInstance(StringTag("test").py_str_or_bytes, str)
-        self.assertEqual("test", StringTag("test").py_str_or_bytes)
-        self.assertIsInstance(StringTag(b"test\xff").py_str_or_bytes, bytes)
-        self.assertEqual(b"test\xff", StringTag(b"test\xff").py_str_or_bytes)
+        self.assertEqual(b"\xff", StringTag(b"\xff").py_bytes)
+        self.assertEqual(b"\xff", StringTag("\udcff").py_bytes)
 
     def test_repr(self) -> None:
         self.assertEqual("amulet.nbt.StringTag('')", repr(StringTag()))

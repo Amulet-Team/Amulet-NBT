@@ -5,6 +5,7 @@
 #include <pybind11/stl.h>
 
 #include <amulet/nbt/nbt_encoding/string.hpp>
+#include <amulet/nbt/tag/compound.py.hpp>
 
 namespace py = pybind11;
 

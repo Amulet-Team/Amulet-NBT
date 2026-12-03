@@ -47,3 +47,21 @@ namespace NBT {
     };
 } // namespace NBT
 } // namespace Amulet
+
+namespace std {
+template <>
+struct hash<Amulet::NBT::String> {
+    std::size_t operator()(const Amulet::NBT::String& s) const noexcept
+    {
+        return std::hash<std::string> { }(s);
+    }
+};
+
+template <>
+struct hash<Amulet::NBT::StringTag> {
+    std::size_t operator()(const Amulet::NBT::StringTag& s) const noexcept
+    {
+        return std::hash<std::string> { }(s);
+    }
+};
+}

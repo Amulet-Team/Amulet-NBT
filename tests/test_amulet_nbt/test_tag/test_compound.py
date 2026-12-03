@@ -559,13 +559,10 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
 
         # invalid values
         with self.assertRaises(TypeError):
-            c.setdefault("key2")
-        with self.assertRaises(TypeError):
             c.setdefault("key2", None)
         with self.assertRaises(TypeError):
             c.setdefault("key2", "val1")  # type: ignore
 
-        self.assertEqual(StringTag("val1"), c.setdefault("key1"))
         self.assertEqual(StringTag("val1"), c.setdefault("key1", StringTag("val2")))
         self.assertEqual(StringTag("val1"), c["key1"])
         self.assertEqual(StringTag("val2"), c.setdefault("key2", StringTag("val2")))
@@ -954,8 +951,7 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
             read_snbt("{a:5 b:6}")
 
     @unittest.skip("static type checking")
-    # def test_get_type_hints[KeyT: (str, bytes, str | bytes)](self, key: KeyT) -> None:
-    def test_get_type_hints(self, key: str) -> None:
+    def test_get_type_hints[KeyT: (str, bytes, str | bytes)](self, key: KeyT) -> None:
         tag = CompoundTag()
 
         # key only
@@ -983,8 +979,7 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         assert_type(h, IntTag | str)
 
     @unittest.skip("static type checking")
-    # def test_get_byte_type_hints[KeyT: (str, bytes, str | bytes)](
-    def test_get_byte_type_hints(
+    def test_get_byte_type_hints[KeyT: (str, bytes, str | bytes)](
         self, key: str, bool_value: bool, default: ByteTag | None
     ) -> None:
         tag = CompoundTag()

@@ -18,6 +18,7 @@
 
 #include <amulet/nbt/string_encoding/encoding.py.hpp>
 #include <amulet/nbt/tag/abc.hpp>
+#include <amulet/nbt/tag/string.py.hpp>
 
 namespace py = pybind11;
 
@@ -72,7 +73,7 @@ void init_abc(py::module& m)
         "This is here for convenience to get a python representation under the same property name.");
     AbstractBaseTag.def(
         "to_nbt",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, const Amulet::NBT::EncodingPreset&, std::optional<std::string>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, const Amulet::NBT::EncodingPreset&, std::optional<Amulet::NBT::String>>,
         py::kw_only(),
         py::arg("preset") = java_encoding,
         py::arg("name") = "",
@@ -84,7 +85,7 @@ void init_abc(py::module& m)
             ":return: The binary NBT representation of the class."));
     AbstractBaseTag.def(
         "to_nbt",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, bool, bool, const Amulet::NBT::StringEncoding&, std::optional<std::string>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, bool, bool, const Amulet::NBT::StringEncoding&, std::optional<Amulet::NBT::String>>,
         py::kw_only(),
         py::arg("compressed") = true,
         py::arg("little_endian") = false,
@@ -100,7 +101,7 @@ void init_abc(py::module& m)
             ":return: The binary NBT representation of the class."));
     AbstractBaseTag.def(
         "save_to",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, FilePathOrWriteable, const Amulet::NBT::EncodingPreset&, std::optional<std::string>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, FilePathOrWriteable, const Amulet::NBT::EncodingPreset&, std::optional<Amulet::NBT::String>>,
         py::arg("filepath_or_writeable") = py::none(),
         py::pos_only(),
         py::kw_only(),
@@ -119,7 +120,7 @@ void init_abc(py::module& m)
             ":return: The binary NBT representation of the class."));
     AbstractBaseTag.def(
         "save_to",
-        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, FilePathOrWriteable, bool, bool, const Amulet::NBT::StringEncoding&, std::optional<std::string>>,
+        abstract_method<const Amulet::NBT::AbstractBaseTag&, py::bytes, FilePathOrWriteable, bool, bool, const Amulet::NBT::StringEncoding&, std::optional<Amulet::NBT::String>>,
         py::arg("filepath_or_writeable") = py::none(),
         py::pos_only(),
         py::kw_only(),

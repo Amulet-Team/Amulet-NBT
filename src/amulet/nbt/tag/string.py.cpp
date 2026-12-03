@@ -17,6 +17,7 @@
 #include <amulet/nbt/tag/copy.hpp>
 #include <amulet/nbt/tag/serialisation.py.hpp>
 #include <amulet/nbt/tag/string.hpp>
+#include <amulet/nbt/tag/string.py.hpp>
 
 namespace py = pybind11;
 
@@ -26,25 +27,24 @@ void init_string(py::module& m)
         "A class that behaves like a string.");
     StringTag.def_property_readonly_static("tag_id", [](py::object) { return 8; });
     StringTag.def(
-        py::init([](py::object value) {
-            if (py::isinstance<Amulet::NBT::StringTag>(value)) {
-                return value.cast<Amulet::NBT::StringTag>();
-            } else if (py::isinstance<py::bytes>(value) || py::isinstance<py::str>(value)) {
-                return Amulet::NBT::StringTag(value.cast<std::string>());
-            } else {
-                return Amulet::NBT::StringTag(py::str(value).cast<std::string>());
-            }
+        py::init([](std::variant<Amulet::NBT::StringTag, Amulet::NBT::String> value) {
+            return std::visit(
+                [](auto&& arg) -> Amulet::NBT::StringTag {
+                    using T = std::decay_t<decltype(arg)>;
+                    return arg;
+                },
+                value);
         }),
         py::arg("value") = "");
     StringTag.def_property_readonly(
         "py_str",
-        [](const Amulet::NBT::StringTag& self) -> std::string {
+        [](const Amulet::NBT::StringTag& self) -> Amulet::NBT::String {
             return self;
         },
         py::doc(
             "The data stored in the class as a python string.\n"
             "\n"
-            "In some rare cases the data cannot be decoded to a string and this will raise a UnicodeDecodeError."));
+            "Any invalid bytes will be escaped to the range U+DC80 to U+DCFF."));
     StringTag.def_property_readonly(
         "py_bytes",
         [](const Amulet::NBT::StringTag& self) {
@@ -52,16 +52,6 @@ void init_string(py::module& m)
         },
         py::doc(
             "The bytes stored in the class."));
-    StringTag.def_property_readonly(
-        "py_str_or_bytes",
-        [](const Amulet::NBT::StringTag& self) -> std::variant<py::str, py::bytes> {
-            try {
-                return py::str(self);
-            } catch (py::error_already_set&) {
-                return py::bytes(self);
-            }
-        },
-        py::doc("If the payload is UTF-8 returns a string else returns bytes."));
     StringTag.def_property_readonly(
         "py_data",
         [](const Amulet::NBT::StringTag& self) -> py::object {
@@ -76,15 +66,11 @@ void init_string(py::module& m)
     StringTag.def(
         "__repr__",
         [](const Amulet::NBT::StringTag& self) {
-            try {
-                return "amulet.nbt.StringTag(" + py::repr(py::str(self)).cast<std::string>() + ")";
-            } catch (py::error_already_set&) {
-                return "amulet.nbt.StringTag(" + py::repr(py::bytes(self)).cast<std::string>() + ")";
-            }
+            return "amulet.nbt.StringTag(" + py::repr(py::cast(Amulet::NBT::String(self))).cast<std::string>() + ")";
         });
     StringTag.def(
         "__str__",
-        [](const Amulet::NBT::StringTag& self) -> std::string {
+        [](const Amulet::NBT::StringTag& self) -> Amulet::NBT::String {
             return self;
         });
     StringTag.def(

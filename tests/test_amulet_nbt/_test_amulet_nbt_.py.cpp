@@ -3,6 +3,7 @@
 #include <type_traits>
 
 #include <amulet/nbt/tag/string.hpp>
+#include <amulet/nbt/tag/string.py.hpp>
 
 namespace detail {
 template <typename To, typename From>
@@ -15,10 +16,12 @@ inline constexpr bool string_interop_v
 template <typename To>
 inline constexpr bool string_interop_all_v
     = string_interop_v<To, std::string>
+    && string_interop_v<To, Amulet::NBT::String>
     && string_interop_v<To, Amulet::NBT::StringTag>;
 }
 
 static_assert(detail::string_interop_all_v<std::string>, "std::string interop failed");
+static_assert(detail::string_interop_all_v<Amulet::NBT::String>, "String interop failed");
 static_assert(detail::string_interop_all_v<Amulet::NBT::StringTag>, "StringTag interop failed");
 
 namespace py = pybind11;

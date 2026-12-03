@@ -2,7 +2,6 @@
 
 #include <concepts>
 #include <memory>
-#include <string>
 #include <unordered_map>
 #include <variant>
 
@@ -50,7 +49,7 @@ namespace NBT {
         || std::same_as<T, IntArrayTagPtr>
         || std::same_as<T, LongArrayTagPtr>;
 
-    typedef std::unordered_map<std::string, TagNode> CompoundTagNative;
+    typedef std::unordered_map<Amulet::NBT::String, TagNode> CompoundTagNative;
 
     class CompoundTag : public CompoundTagNative, public AbstractBaseMutableTag {
         using unordered_map::unordered_map;

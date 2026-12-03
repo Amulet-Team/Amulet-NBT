@@ -26,6 +26,8 @@
 #include <amulet/nbt/tag/copy.hpp>
 #include <amulet/nbt/tag/eq.hpp>
 #include <amulet/nbt/tag/serialisation.py.hpp>
+#include <amulet/nbt/tag/string.hpp>
+#include <amulet/nbt/tag/string.py.hpp>
 
 namespace py = pybind11;
 
@@ -47,7 +49,7 @@ namespace NBT {
             , end(tag->end())
             , pos(tag->begin())
             , size(tag->size()) { };
-        std::string next()
+        Amulet::NBT::String next()
         {
             if (!is_valid()) {
                 throw std::runtime_error("CompoundTag changed size during iteration.");
@@ -109,20 +111,23 @@ T new_tag()
     return std::make_shared<typename T::element_type>();
 }
 
+bool is_instance(py::handle obj, py::handle cls)
+{
+    int r = PyObject_IsInstance(obj.ptr(), cls.ptr());
+    if (r == -1)
+        throw py::error_already_set();
+    return r == 1;
+}
+
 void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundTag)
 {
     py::options options;
     py::classh<Amulet::NBT::CompoundTagIterator> CompoundTagIterator(m, "CompoundTagIterator");
     CompoundTagIterator.def(
         "__next__",
-        [](Amulet::NBT::CompoundTagIterator& self) -> py::object {
+        [](Amulet::NBT::CompoundTagIterator& self) -> Amulet::NBT::String {
             if (self.has_next()) {
-                std::string key = self.next();
-                try {
-                    return py::str(key);
-                } catch (py::error_already_set&) {
-                    return py::bytes(key);
-                }
+                return self.next();
             }
             throw py::stop_iteration("");
         });
@@ -133,7 +138,6 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
 
     py::object AbstractBaseTag = m.attr("AbstractBaseTag");
-    py::object isinstance = py::module::import("builtins").attr("isinstance");
 
     CompoundTag.def_property_readonly_static("tag_id", [](py::object) { return 10; });
     CompoundTag.def(
@@ -235,10 +239,11 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
     CompoundTag.def(
         "__getitem__",
-        [](const Amulet::NBT::CompoundTag& self, std::string key) {
-            auto it = self.find(key);
+        [](const Amulet::NBT::CompoundTag& self, Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::String> key) {
+            auto it = self.find(py::cast<Amulet::NBT::String>(key));
             if (it == self.end()) {
-                throw py::key_error(key);
+                PyErr_SetObject(PyExc_KeyError, key.ptr());
+                throw py::error_already_set();
             }
             return it->second;
         },
@@ -246,9 +251,9 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
     options.disable_function_signatures();
     CompoundTag.def(
         "get",
-        [isinstance](
+        [](
             const Amulet::NBT::CompoundTag& self,
-            std::string key,
+            Amulet::NBT::String key,
             py::object default_,
             py::typing::Type<Amulet::NBT::AbstractBaseTag> cls) -> py::object {
             auto it = self.find(key);
@@ -256,7 +261,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
                 return default_;
             }
             py::object tag = py::cast(it->second);
-            if (isinstance(tag, cls)) {
+            if (is_instance(tag, cls)) {
                 return tag;
             } else {
                 return default_;
@@ -264,7 +269,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         },
         py::arg("key"), py::arg("default") = py::none(), py::arg_v("cls", AbstractBaseTag, "amulet.nbt.AbstractBaseTag"),
         py::doc(
-            "get[DefaultT = None, TagT = AnyNBT](self: amulet.nbt.CompoundTag, key: str, default: DefaultT = None, cls: type[TagT] = AnyNBT) -> TagT | DefaultT\n"
+            "get[DefaultT = None, TagT = AnyNBT](self: amulet.nbt.CompoundTag, key: str | bytes, default: DefaultT = None, cls: type[TagT] = AnyNBT) -> TagT | DefaultT\n"
             "\n"
             "Get an item from the CompoundTag.\n"
             "\n"
@@ -277,7 +282,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
     options.enable_function_signatures();
     CompoundTag.def(
         "__contains__",
-        [](const Amulet::NBT::CompoundTag& self, std::string key) {
+        [](const Amulet::NBT::CompoundTag& self, Amulet::NBT::String key) {
             auto it = self.find(key);
             return it != self.end();
         },
@@ -302,16 +307,17 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
     CompoundTag.def(
         "__setitem__",
-        [](Amulet::NBT::CompoundTag& self, std::string key, Amulet::NBT::TagNode value) {
+        [](Amulet::NBT::CompoundTag& self, Amulet::NBT::String key, Amulet::NBT::TagNode value) {
             self[key] = value;
         },
         py::arg("key"), py::arg("value"));
     CompoundTag.def(
         "__delitem__",
-        [](Amulet::NBT::CompoundTag& self, std::string key) {
-            auto it = self.find(key);
+        [](Amulet::NBT::CompoundTag& self, Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::String> key) {
+            auto it = self.find(py::cast<Amulet::NBT::String>(key));
             if (it == self.end()) {
-                throw py::key_error(key);
+                PyErr_SetObject(PyExc_KeyError, key.ptr());
+                throw py::error_already_set();
             }
             self.erase(it);
         },
@@ -319,11 +325,12 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
     py::object marker = py::module::import("builtins").attr("object")();
     CompoundTag.def(
         "pop",
-        [marker](Amulet::NBT::CompoundTag& self, std::string key, py::object default_) -> py::object {
-            auto it = self.find(key);
+        [marker](Amulet::NBT::CompoundTag& self, Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::String> key, py::object default_) -> py::object {
+            auto it = self.find(py::cast<Amulet::NBT::String>(key));
             if (it == self.end()) {
                 if (default_.is(marker)) {
-                    throw py::key_error(key);
+                    PyErr_SetObject(PyExc_KeyError, key.ptr());
+                    throw py::error_already_set();
                 } else {
                     return default_;
                 }
@@ -335,21 +342,13 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         py::arg("key"), py::arg_v("default", marker, "..."));
     CompoundTag.def(
         "popitem",
-        [](Amulet::NBT::CompoundTag& self) -> std::pair<std::variant<py::str, py::bytes>, Amulet::NBT::TagNode> {
+        [](Amulet::NBT::CompoundTag& self) {
             auto it = self.begin();
             if (it == self.end()) {
                 throw py::key_error("CompoundTag is empty.");
             }
-            std::string key = it->first;
-            Amulet::NBT::TagNode value = it->second;
-            self.erase(it);
-            try {
-                py::str py_key = py::str(key);
-                return std::make_pair(py_key, value);
-            } catch (py::error_already_set&) {
-                py::bytes py_key = py::bytes(key);
-                return std::make_pair(py_key, value);
-            }
+            Amulet::NBT::CompoundTag::node_type node = self.extract(it);
+            return std::make_pair(std::move(node.key()), std::move(node.mapped()));
         });
     CompoundTag.def(
         "clear",
@@ -365,37 +364,29 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         py::arg("other") = py::tuple(), py::pos_only());
     CompoundTag.def(
         "setdefault",
-        [isinstance](Amulet::NBT::CompoundTag& self, std::string key, std::variant<std::monostate, Amulet::NBT::TagNode> tag, py::typing::Type<Amulet::NBT::AbstractBaseTag> cls) -> py::object {
-            auto set_value = [&self, &key, &tag]() {
-                return std::visit([&self, &key](auto&& value) -> py::object {
-                    using T = std::decay_t<decltype(value)>;
-                    if constexpr (std::is_same_v<T, std::monostate>) {
-                        throw py::type_error("Cannot setdefault a value of None.");
-                    } else {
-                        self[key] = value;
-                        return py::cast(value);
-                    }
-                },
-                    tag);
-            };
+        [](
+            Amulet::NBT::CompoundTag& self,
+            Amulet::NBT::String key,
+            Amulet::NBT::TagNode default_tag,
+            py::typing::Type<Amulet::NBT::AbstractBaseTag> cls) -> Amulet::NBT::TagNode {
             auto it = self.find(key);
-            if (it == self.end()) {
-                return set_value();
+            if (it != self.end()) {
+                const auto& existing_tag = it->second;
+                if (is_instance(py::cast(existing_tag, py::return_value_policy::reference), cls)) {
+                    // if the key exists and has the right type
+                    return existing_tag;
+                }
             }
-            py::object existing_tag = py::cast(it->second);
-            if (!isinstance(existing_tag, cls)) {
-                // if the key exists but has the wrong type then set it
-                return set_value();
-            }
-            return existing_tag;
+            self[std::move(key)] = default_tag;
+            return default_tag;
         },
-        py::arg("key"), py::arg("tag") = py::none(), py::arg_v("cls", AbstractBaseTag, "amulet.nbt.AbstractBaseTag"));
+        py::arg("key"), py::arg("default"), py::arg_v("cls", AbstractBaseTag, "amulet.nbt.AbstractBaseTag"));
     CompoundTag.def_static(
         "fromkeys",
-        [](Amulet::pybind11_extensions::collections::Iterable<std::string> keys, Amulet::NBT::TagNode value) {
+        [](Amulet::pybind11_extensions::collections::Iterable<Amulet::NBT::String> keys, Amulet::NBT::TagNode value) {
             Amulet::NBT::CompoundTagPtr tag_ptr = std::make_shared<Amulet::NBT::CompoundTag>();
             auto& tag = *tag_ptr;
-            for (std::string key : keys) {
+            for (Amulet::NBT::String key : keys) {
                 tag[std::move(key)] = value;
             }
             return tag;
@@ -405,20 +396,19 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
 #define COMPOUND_TAG_SETDEFAULT(ID, TAG_NAME, TAG, TAG_STORAGE, LIST_TAG)                                          \
     CompoundTag.def(                                                                                               \
         "setdefault_" TAG_NAME,                                                                                    \
-        [isinstance](                                                                                              \
+        [](                                                                                                        \
             Amulet::NBT::CompoundTag& self,                                                                        \
-            std::string key,                                                                                       \
+            Amulet::NBT::String key,                                                                               \
             std::optional<TAG_STORAGE> default_) -> TAG_STORAGE {                                                  \
             auto it = self.find(key);                                                                              \
             if (it != self.end()) {                                                                                \
-                py::object existing_tag = py::cast(it->second);                                                    \
-                if (py::isinstance<Amulet::NBT::TAG>(existing_tag)) {                                              \
-                    return existing_tag.cast<TAG_STORAGE>();                                                       \
+                if (auto* existing_tag = std::get_if<TAG_STORAGE>(&it->second)) {                                  \
+                    return *existing_tag;                                                                          \
                 }                                                                                                  \
             }                                                                                                      \
             /* if the key does not exist or exists but has the wrong type then set it */                           \
             TAG_STORAGE tag = default_ ? std::move(*default_) : new_tag<TAG_STORAGE>();                            \
-            self[key] = tag;                                                                                       \
+            self[std::move(key)] = tag;                                                                            \
             return tag;                                                                                            \
         },                                                                                                         \
         py::arg("key"), py::arg("default") = py::none(),                                                           \
@@ -431,64 +421,67 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
             ":param default: The default value to use. If None, the default " #TAG " is used.\n"                   \
             ":return: The " #TAG " stored in key"));
 
-#define COMPOUND_TAG_GET(ID, TAG_NAME, TAG, TAG_STORAGE, LIST_TAG)                                                                             \
-    CompoundTag.def(                                                                                                                           \
-        "get_" TAG_NAME,                                                                                                                       \
-        [](                                                                                                                                    \
-            const Amulet::NBT::CompoundTag& self,                                                                                              \
-            std::string key,                                                                                                                   \
-            std::optional<TAG_STORAGE> default_,                                                                                               \
-            bool raise_errors) -> std::optional<TAG_STORAGE> {                                                                                 \
-            auto it = self.find(key);                                                                                                          \
-            if (it == self.end()) {                                                                                                            \
-                if (raise_errors) {                                                                                                            \
-                    throw pybind11::key_error(key);                                                                                            \
-                } else {                                                                                                                       \
-                    return default_;                                                                                                           \
-                }                                                                                                                              \
-            }                                                                                                                                  \
-            py::object tag = py::cast(it->second);                                                                                             \
-            if (py::isinstance<Amulet::NBT::TAG>(tag)) {                                                                                       \
-                return tag.cast<TAG_STORAGE>();                                                                                                \
-            } else if (raise_errors) {                                                                                                         \
-                throw pybind11::type_error(key);                                                                                               \
-            } else {                                                                                                                           \
-                return default_;                                                                                                               \
-            }                                                                                                                                  \
-        },                                                                                                                                     \
-        py::arg("key"), py::arg("default") = py::none(), py::arg("raise_errors") = false,                                                      \
-        py::doc(                                                                                                                               \
-            "get_" TAG_NAME "(*args, **kwargs)\n"                                                                                              \
-            "Overloaded function.\n"                                                                                                           \
-            "\n"                                                                                                                               \
-            "1. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str, default: " #TAG " | None, raise_errors: Literal[True]) -> " #TAG "\n" \
-            "\n"                                                                                                                               \
-            "Get the tag stored in key if it is a " #TAG ".\n"                                                                                 \
-            "\n"                                                                                                                               \
-            ":param key: The key to get\n"                                                                                                     \
-            ":param default: The value to return if the key does not exist or holds the wrong type.\n"                                         \
-            ":param raise_errors: If True, KeyError and TypeError are raise on error.\n"                                                       \
-            "    If False, default is returned on error.\n"                                                                                    \
-            ":return: The " #TAG ".\n"                                                                                                         \
-            ":raises: KeyError if the key does not exist and raise_errors is True.\n"                                                          \
-            ":raises: TypeError if the stored type is not a " #TAG " and raise_errors is True.\n"                                              \
-            "\n"                                                                                                                               \
-            "2. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str, *, raise_errors: Literal[True]) -> " #TAG "\n"                        \
-            "3. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str, default: " #TAG ", raise_errors: bool = ...) -> " #TAG "\n"           \
-            "4. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str, default: " #TAG " | None = None, raise_errors: bool = False) -> " #TAG " | None"));
+#define COMPOUND_TAG_GET(ID, TAG_NAME, TAG, TAG_STORAGE, LIST_TAG)                                                                                     \
+    CompoundTag.def(                                                                                                                                   \
+        "get_" TAG_NAME,                                                                                                                               \
+        [](                                                                                                                                            \
+            const Amulet::NBT::CompoundTag& self,                                                                                                      \
+            Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::String> key,                                                                         \
+            std::optional<TAG_STORAGE> default_,                                                                                                       \
+            bool raise_errors) -> std::optional<TAG_STORAGE> {                                                                                         \
+            auto it = self.find(py::cast<Amulet::NBT::String>(key));                                                                                   \
+            if (it == self.end()) {                                                                                                                    \
+                if (raise_errors) {                                                                                                                    \
+                    PyErr_SetObject(PyExc_KeyError, key.ptr());                                                                                        \
+                    throw py::error_already_set();                                                                                                     \
+                } else {                                                                                                                               \
+                    return default_;                                                                                                                   \
+                }                                                                                                                                      \
+            }                                                                                                                                          \
+            py::object tag = py::cast(it->second);                                                                                                     \
+            if (py::isinstance<Amulet::NBT::TAG>(tag)) {                                                                                               \
+                return tag.cast<TAG_STORAGE>();                                                                                                        \
+            } else if (raise_errors) {                                                                                                                 \
+                PyErr_SetObject(PyExc_TypeError, key.ptr());                                                                                           \
+                throw py::error_already_set();                                                                                                         \
+            } else {                                                                                                                                   \
+                return default_;                                                                                                                       \
+            }                                                                                                                                          \
+        },                                                                                                                                             \
+        py::arg("key"), py::arg("default") = py::none(), py::arg("raise_errors") = false,                                                              \
+        py::doc(                                                                                                                                       \
+            "get_" TAG_NAME "(*args, **kwargs)\n"                                                                                                      \
+            "Overloaded function.\n"                                                                                                                   \
+            "\n"                                                                                                                                       \
+            "1. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str | bytes, default: " #TAG " | None, raise_errors: Literal[True]) -> " #TAG "\n" \
+            "\n"                                                                                                                                       \
+            "Get the tag stored in key if it is a " #TAG ".\n"                                                                                         \
+            "\n"                                                                                                                                       \
+            ":param key: The key to get\n"                                                                                                             \
+            ":param default: The value to return if the key does not exist or holds the wrong type.\n"                                                 \
+            ":param raise_errors: If True, KeyError and TypeError are raise on error.\n"                                                               \
+            "    If False, default is returned on error.\n"                                                                                            \
+            ":return: The " #TAG ".\n"                                                                                                                 \
+            ":raises: KeyError if the key does not exist and raise_errors is True.\n"                                                                  \
+            ":raises: TypeError if the stored type is not a " #TAG " and raise_errors is True.\n"                                                      \
+            "\n"                                                                                                                                       \
+            "2. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str | bytes, *, raise_errors: Literal[True]) -> " #TAG "\n"                        \
+            "3. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str | bytes, default: " #TAG ", raise_errors: bool = ...) -> " #TAG "\n"           \
+            "4. get_" TAG_NAME "(self: amulet.nbt.CompoundTag, key: str | bytes, default: " #TAG " | None = None, raise_errors: bool = False) -> " #TAG " | None"));
 
 #define COMPOUND_TAG_POP(ID, TAG_NAME, TAG, TAG_STORAGE, LIST_TAG)                                                                                     \
     CompoundTag.def(                                                                                                                                   \
         "pop_" TAG_NAME,                                                                                                                               \
         [marker](                                                                                                                                      \
             Amulet::NBT::CompoundTag& self,                                                                                                            \
-            std::string key,                                                                                                                           \
+            Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::String> key,                                                                         \
             std::optional<TAG_STORAGE> default_,                                                                                                       \
             bool raise_errors) -> std::optional<TAG_STORAGE> {                                                                                         \
-            auto it = self.find(key);                                                                                                                  \
+            auto it = self.find(py::cast<Amulet::NBT::String>(key));                                                                                   \
             if (it == self.end()) {                                                                                                                    \
                 if (raise_errors) {                                                                                                                    \
-                    throw py::key_error(key);                                                                                                          \
+                    PyErr_SetObject(PyExc_KeyError, key.ptr());                                                                                        \
+                    throw py::error_already_set();                                                                                                     \
                 } else {                                                                                                                               \
                     return default_;                                                                                                                   \
                 }                                                                                                                                      \
@@ -498,7 +491,8 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
                 self.erase(it);                                                                                                                        \
                 return existing_tag.cast<TAG_STORAGE>();                                                                                               \
             } else if (raise_errors) {                                                                                                                 \
-                throw pybind11::type_error(key);                                                                                                       \
+                PyErr_SetObject(PyExc_TypeError, key.ptr());                                                                                           \
+                throw py::error_already_set();                                                                                                         \
             } else {                                                                                                                                   \
                 return default_;                                                                                                                       \
             }                                                                                                                                          \

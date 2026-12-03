@@ -145,9 +145,9 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
             [](
                 Amulet::pybind11_extensions::PyObjectCpp<
                     std::variant<
-                        Amulet::pybind11_extensions::collections::Mapping<std::variant<py::str, py::bytes>, Amulet::NBT::TagNode>,
-                        Amulet::pybind11_extensions::collections::Mapping<py::str, Amulet::NBT::TagNode>,
-                        Amulet::pybind11_extensions::collections::Mapping<py::bytes, Amulet::NBT::TagNode>,
+                        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[str | bytes, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
+                        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[str, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
+                        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[bytes, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
                         Amulet::pybind11_extensions::collections::Iterable<std::pair<std::variant<py::str, py::bytes>, Amulet::NBT::TagNode>>>>
                     value,
                 const py::KWArgs<Amulet::NBT::TagNode>& kwargs) {

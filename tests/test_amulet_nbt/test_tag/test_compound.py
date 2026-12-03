@@ -70,6 +70,24 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
                     with self.assertRaises(TypeError):
                         CompoundTag((("key", val),))  # type: ignore
 
+    # Test type hints
+    tag = CompoundTag()
+
+    tag = CompoundTag({"byte": ByteTag()})
+    tag = CompoundTag({"byte": ByteTag(), "short": ShortTag()})
+    tag = CompoundTag({b"byte": ByteTag()})
+    tag = CompoundTag({b"byte": ByteTag(), b"short": ShortTag()})
+    data: dict[str | bytes, AbstractBaseTag] = {"byte": ByteTag(), b"short": ShortTag()}
+    tag = CompoundTag(data)
+    data2: dict[str | bytes, AnyNBT] = {"byte": ByteTag(), b"short": ShortTag()}
+    tag = CompoundTag(data)
+
+    tag = CompoundTag((("byte", ByteTag()),))
+    tag = CompoundTag((("byte", ByteTag()), ("short", ShortTag())))
+    tag = CompoundTag(((b"byte", ByteTag()),))
+    tag = CompoundTag(((b"byte", ByteTag()), (b"short", ShortTag())))
+    tag = CompoundTag((("byte", ByteTag()), (b"short", ShortTag())))
+
     def test_equal(self) -> None:
         for cls1, cls2 in itertools.product(self.array_types, repeat=2):
             for ground in ({"key": cls1()}, CompoundTag({"key": cls1()})):

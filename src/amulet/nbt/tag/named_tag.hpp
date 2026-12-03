@@ -5,17 +5,18 @@
 
 #include <amulet/nbt/tag/abc.hpp>
 #include <amulet/nbt/tag/compound.hpp>
+#include <amulet/nbt/tag/string.hpp>
 
 namespace Amulet {
 namespace NBT {
     class NamedTag {
     public:
-        std::string name;
+        String name;
         TagNode tag_node;
 
-        NamedTag(const std::string& name, const TagNode& tag_node)
-            : name(name)
-            , tag_node(tag_node)
+        NamedTag(String name, TagNode tag_node)
+            : name(std::move(name))
+            , tag_node(std::move(tag_node))
         {
         }
     };

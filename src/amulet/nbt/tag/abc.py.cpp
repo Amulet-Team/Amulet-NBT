@@ -37,6 +37,7 @@ void init_abc(py::module& m)
 {
     py::dict scope = m.attr("__dict__");
     py::exec(R"(
+    from __future__ import annotations
     import typing
 
     class Readable(typing.Protocol):
@@ -45,10 +46,15 @@ void init_abc(py::module& m)
     del Readable.__init__
 
     class Writeable(typing.Protocol):
-        def write(self, s: bytes) -> typing.Any:
-            """write(self, s: bytes) -> typing.Any\n"""
+        def write(self, s: bytes) -> typing.Any: ...
 
     del Writeable.__init__
+
+    class SupportsKeysAndGetItem[KT, VT](typing.Protocol):
+        def keys(self) -> collections.abc.Iterable[KT]: ...
+        def __getitem__(self, key: KT, /) -> VT: ...
+
+    del SupportsKeysAndGetItem.__init__
 
     del typing
     )",

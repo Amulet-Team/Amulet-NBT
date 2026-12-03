@@ -170,7 +170,8 @@ class NamedTagTestCase(AbstractBaseTestCase, unittest.TestCase):
                 named_tag.tag = tag2
                 self.assertEqual(tag2, named_tag.tag)
 
-        self.assertEqual(b"\xff", NamedTag(name=b"\xff").name)
+        self.assertEqual("test\udcff", NamedTag(name=b"test\xff").name)
+        self.assertEqual("test\udcff", NamedTag(name="test\udcff").name)
 
     def test_property(self) -> None:
         for cls in self.nbt_types:

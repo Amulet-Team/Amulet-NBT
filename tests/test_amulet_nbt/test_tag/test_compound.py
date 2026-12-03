@@ -954,8 +954,7 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
             read_snbt("{a:5 b:6}")
 
     @unittest.skip("static type checking")
-    # def test_get_type_hints[KeyT: (str, bytes, str | bytes)](self, key: KeyT) -> None:
-    def test_get_type_hints(self, key: str) -> None:
+    def test_get_type_hints[KeyT: (str, bytes, str | bytes)](self, key: KeyT) -> None:
         tag = CompoundTag()
 
         # key only
@@ -983,8 +982,7 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
         assert_type(h, IntTag | str)
 
     @unittest.skip("static type checking")
-    # def test_get_byte_type_hints[KeyT: (str, bytes, str | bytes)](
-    def test_get_byte_type_hints(
+    def test_get_byte_type_hints[KeyT: (str, bytes, str | bytes)](
         self, key: str, bool_value: bool, default: ByteTag | None
     ) -> None:
         tag = CompoundTag()

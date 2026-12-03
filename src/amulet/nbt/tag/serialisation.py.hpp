@@ -13,6 +13,9 @@
 #include <string_view>
 #include <variant>
 
+#include <amulet/nbt/tag/string.hpp>
+#include <amulet/nbt/tag/string.py.hpp>
+
 namespace py = pybind11;
 
 using Writeable = Amulet::pybind11_extensions::PyObjectStr<"amulet.nbt.Writeable">;
@@ -22,13 +25,13 @@ using Indent = std::variant<std::monostate, size_t, std::string>;
 template <typename Tag>
 std::string to_nbt(
     const Tag& tag,
-    std::optional<std::string> name,
+    std::optional<Amulet::NBT::String> name,
     bool compressed,
     std::endian endianness,
     const Amulet::StringEncoder& string_encoder)
 {
     // Encode NBT
-    std::string data = Amulet::NBT::encode_nbt(name, tag, endianness, string_encoder);
+    std::string data = Amulet::NBT::encode_nbt(std::move(name), tag, endianness, string_encoder);
 
     if (compressed) {
         // Compress and return
@@ -42,7 +45,7 @@ std::string to_nbt(
 template <typename Tag>
 py::bytes to_nbt_bytes(
     const Tag& self,
-    std::optional<std::string> name,
+    std::optional<Amulet::NBT::String> name,
     bool compressed,
     std::endian endianness,
     const Amulet::StringEncoder& string_encoder)
@@ -59,7 +62,7 @@ template <typename Tag>
 py::bytes save_to(
     const Tag& self,
     FilePathOrWriteable filepath_or_writeable,
-    std::optional<std::string> name,
+    std::optional<Amulet::NBT::String> name,
     bool compressed,
     std::endian endianness,
     const Amulet::StringEncoder& string_encoder)
@@ -74,7 +77,7 @@ py::bytes save_to(
                 py::gil_scoped_release nogil;
 
                 // Encode the data
-                data = to_nbt(self, name, compressed, endianness, string_encoder);
+                data = to_nbt(self, std::move(name), compressed, endianness, string_encoder);
 
                 // Open the file and write the data if it is a path
                 if constexpr (std::is_same_v<T, std::filesystem::path>) {
@@ -145,10 +148,10 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
         [](
             const Tag& self,
             const Amulet::NBT::EncodingPreset& preset,
-            std::optional<std::string> name) {
+            std::optional<Amulet::NBT::String> name) {
             return to_nbt_bytes(
                 self,
-                name,
+                std::move(name),
                 preset.compressed,
                 preset.endianness,
                 preset.string_encoding.encode);
@@ -163,10 +166,10 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
             bool compressed,
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding,
-            std::optional<std::string> name) {
+            std::optional<Amulet::NBT::String> name) {
             return to_nbt_bytes(
                 self,
-                name,
+                std::move(name),
                 compressed,
                 little_endian ? std::endian::little : std::endian::big,
                 string_encoding.encode);
@@ -182,11 +185,11 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
             const Tag& self,
             FilePathOrWriteable filepath_or_writeable,
             const Amulet::NBT::EncodingPreset& preset,
-            std::optional<std::string> name) {
+            std::optional<Amulet::NBT::String> name) {
             return save_to(
                 self,
                 std::move(filepath_or_writeable),
-                name,
+                std::move(name),
                 preset.compressed,
                 preset.endianness,
                 preset.string_encoding.encode);
@@ -204,11 +207,11 @@ void SerialiseTag(py::class_<Tag, Args...>& cls)
             bool compressed,
             bool little_endian,
             const Amulet::NBT::StringEncoding& string_encoding,
-            std::optional<std::string> name) {
+            std::optional<Amulet::NBT::String> name) {
             return save_to(
                 self,
                 std::move(filepath_or_writeable),
-                name,
+                std::move(name),
                 compressed,
                 little_endian ? std::endian::little : std::endian::big,
                 string_encoding.encode);

@@ -17,6 +17,7 @@
 #include <amulet/nbt/nbt_encoding/string.hpp>
 #include <amulet/nbt/string_encoding/encoding.py.hpp>
 #include <amulet/nbt/tag/compound.hpp>
+#include <amulet/nbt/tag/compound.py.hpp>
 #include <amulet/nbt/tag/copy.hpp>
 #include <amulet/nbt/tag/eq.hpp>
 #include <amulet/nbt/tag/named_tag.hpp>

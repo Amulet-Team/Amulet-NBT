@@ -3,9 +3,6 @@ import copy
 import pickle
 import itertools
 import unittest
-import faulthandler
-
-faulthandler.enable()
 
 from .test_abc import AbstractBaseMutableTagTestCase
 from amulet.nbt import (

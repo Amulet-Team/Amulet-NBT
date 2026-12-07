@@ -2,12 +2,9 @@ import copy
 import pickle
 import itertools
 import unittest
-import faulthandler
 from contextlib import contextmanager
 from typing import assert_type
 from collections.abc import Iterator
-
-faulthandler.enable()
 
 from .test_abc import AbstractBaseMutableTagTestCase, TagNameMap
 

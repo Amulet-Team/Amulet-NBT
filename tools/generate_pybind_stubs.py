@@ -216,8 +216,7 @@ def main() -> None:
             "",
         )
         pyi = pyi.replace(
-            "read_offset: ReadOffset = None",
-            "read_offset: ReadOffset | None = None"
+            "read_offset: ReadOffset = None", "read_offset: ReadOffset | None = None"
         )
         with open(stub_path, "w", encoding="utf-8") as f:
             f.write(pyi)

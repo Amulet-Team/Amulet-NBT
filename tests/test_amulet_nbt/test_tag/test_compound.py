@@ -52,23 +52,23 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
                 CompoundTag(CompoundTag((("key", cls()),)))
 
                 with self.assertRaises(TypeError):
-                    CompoundTag(None)  # type: ignore
+                    CompoundTag(None)  # type: ignore[arg-type]
 
             for key in (None, 0, cls()):
                 with self.subTest("Key test", cls=cls, key=key):
                     with self.assertRaises(TypeError):
-                        CompoundTag({key: cls()})  # type: ignore
+                        CompoundTag({key: cls()})  # type: ignore[arg-type]
                     with self.assertRaises(TypeError):
-                        CompoundTag(((key, cls()),))  # type: ignore
+                        CompoundTag(((key, cls()),))  # type: ignore[arg-type]
 
             for val in (None, 0, "val"):
                 with self.subTest("Value test", cls=cls, val=val):
                     with self.assertRaises(TypeError):
-                        CompoundTag({"key": val})  # type: ignore
+                        CompoundTag({"key": val})  # type: ignore[arg-type]
                     with self.assertRaises(TypeError):
-                        CompoundTag(key=val)  # type: ignore
+                        CompoundTag(key=val)  # type: ignore[arg-type]
                     with self.assertRaises(TypeError):
-                        CompoundTag((("key", val),))  # type: ignore
+                        CompoundTag((("key", val),))  # type: ignore[arg-type]
 
     # Test type hints
     tag = CompoundTag()
@@ -377,11 +377,11 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
             CompoundTag({"a": StringTag("test"), "b": StringTag("test")}), tag
         )
         with self.assertRaises(TypeError):
-            CompoundTag.fromkeys((1, 2), StringTag("test"))  # type: ignore
+            CompoundTag.fromkeys((1, 2), StringTag("test"))  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            CompoundTag.fromkeys((None, None), StringTag("test"))  # type: ignore
+            CompoundTag.fromkeys((None, None), StringTag("test"))  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            CompoundTag.fromkeys(("a", "b"), None)  # type: ignore
+            CompoundTag.fromkeys(("a", "b"), None)  # type: ignore[arg-type]
 
     def test_clear(self) -> None:
         c = CompoundTag({TagNameMap[tag_cls]: tag_cls() for tag_cls in self.nbt_types})
@@ -571,15 +571,15 @@ class CompoundTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
 
         # invalid keys
         with self.assertRaises(TypeError):
-            c.setdefault(None, StringTag("val1"))  # type: ignore
+            c.setdefault(None, StringTag("val1"))  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            c.setdefault(StringTag("key2"), StringTag("val1"))  # type: ignore
+            c.setdefault(StringTag("key2"), StringTag("val1"))  # type: ignore[arg-type]
 
         # invalid values
         with self.assertRaises(TypeError):
-            c.setdefault("key2", None)
+            c.setdefault("key2", None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            c.setdefault("key2", "val1")  # type: ignore
+            c.setdefault("key2", "val1")  # type: ignore[arg-type]
 
         self.assertEqual(StringTag("val1"), c.setdefault("key1", StringTag("val2")))
         self.assertEqual(StringTag("val1"), c["key1"])

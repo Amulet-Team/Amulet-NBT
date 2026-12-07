@@ -76,18 +76,18 @@ class FloatTagTestCase(AbstractBaseNumericTagTestCase, unittest.TestCase):
                 float_cls(5.0)
                 float_cls(-5.0)
                 with self.assertRaises(TypeError):
-                    float_cls(None)  # type: ignore
+                    float_cls(None)  # type: ignore[arg-type]
 
         for cls in self.nbt_types:
             tag = cls()
             try:
-                float(tag)  # type: ignore
+                float(tag)  # type: ignore[arg-type]
             except:
                 pass
             else:
                 for float_cls in self.float_types:
                     with self.subTest(cls=cls, float_cls=float_cls):
-                        float_cls(tag)  # type: ignore
+                        float_cls(tag)  # type: ignore[arg-type]
 
         for obj in self.not_nbt:
             try:

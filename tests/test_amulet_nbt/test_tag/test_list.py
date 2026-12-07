@@ -59,7 +59,7 @@ class ListTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
                 self.assertEqual(cls.tag_id, ListTag([cls()]).element_tag_id)
 
                 with self.assertRaises(TypeError):
-                    ListTag(None)  # type: ignore
+                    ListTag(None)  # type: ignore[arg-type]
 
             for cls2 in self.nbt_types:
                 if cls is not cls2:

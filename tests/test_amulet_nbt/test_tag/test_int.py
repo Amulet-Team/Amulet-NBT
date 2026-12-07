@@ -33,7 +33,7 @@ class IntTagTestCase(AbstractBaseNumericTagTestCase, unittest.TestCase):
                 int_cls(5.0)
                 int_cls(-5.0)
                 with self.assertRaises(TypeError):
-                    int_cls(None)  # type: ignore
+                    int_cls(None)  # type: ignore[arg-type]
 
                 RangeByte = 2**8
                 RangeShort = 2**16
@@ -219,13 +219,13 @@ class IntTagTestCase(AbstractBaseNumericTagTestCase, unittest.TestCase):
         for cls in self.nbt_types:
             tag = cls()
             try:
-                int(tag)  # type: ignore
+                int(tag)  # type: ignore[arg-type]
             except:
                 pass
             else:
                 for int_cls in self.int_types:
                     with self.subTest(cls=cls, int_cls=int_cls):
-                        int_cls(tag)  # type: ignore
+                        int_cls(tag)  # type: ignore[arg-type]
 
         for obj in self.not_nbt:
             try:

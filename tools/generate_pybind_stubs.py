@@ -215,6 +215,10 @@ def main() -> None:
             "    def __getitem__(self, item: typing.SupportsInt | typing.SupportsIndex) -> str | AnyNBT:\n        ...\n",
             "",
         )
+        pyi = pyi.replace(
+            "read_offset: ReadOffset = None",
+            "read_offset: ReadOffset | None = None"
+        )
         with open(stub_path, "w", encoding="utf-8") as f:
             f.write(pyi)
 

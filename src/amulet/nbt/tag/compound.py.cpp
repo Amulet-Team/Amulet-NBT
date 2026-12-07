@@ -123,7 +123,7 @@ bool is_instance(py::handle obj, py::handle cls)
 void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundTag)
 {
     py::options options;
-    py::classh<Amulet::NBT::CompoundTagIterator> CompoundTagIterator(m, "CompoundTagIterator");
+    py::classh<Amulet::NBT::CompoundTagIterator> CompoundTagIterator(py::handle(), "CompoundTagIterator", py::module_local());
     CompoundTagIterator.def(
         "__next__",
         [](Amulet::NBT::CompoundTagIterator& self) -> Amulet::NBT::String {
@@ -235,8 +235,8 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
     CompoundTag.def(
         "__iter__",
-        [](const Amulet::NBT::CompoundTagPtr self) {
-            return Amulet::NBT::CompoundTagIterator(self);
+        [](const Amulet::NBT::CompoundTagPtr self) -> py::typing::Iterator<Amulet::NBT::String> {
+            return py::cast(Amulet::NBT::CompoundTagIterator(self));
         });
     CompoundTag.def(
         "__getitem__",
@@ -291,20 +291,20 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
     py::object KeysView = py::module::import("collections.abc").attr("KeysView");
     CompoundTag.def(
         "keys",
-        [KeysView](const Amulet::NBT::CompoundTag& self) {
-            return KeysView(py::cast(self));
+        [KeysView](Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::CompoundTag> self)->Amulet::pybind11_extensions::PyObjectStr<"collections.abc.KeysView[str]"> {
+            return KeysView(std::move(self));
         });
     py::object ItemsView = py::module::import("collections.abc").attr("ItemsView");
     CompoundTag.def(
         "items",
-        [ItemsView](const Amulet::NBT::CompoundTag& self) {
-            return ItemsView(py::cast(self));
+        [ItemsView](Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::CompoundTag> self)->Amulet::pybind11_extensions::PyObjectStr<"collections.abc.ItemsView[str, AnyNBT]"> {
+            return ItemsView(std::move(self));
         });
     py::object ValuesView = py::module::import("collections.abc").attr("ValuesView");
     CompoundTag.def(
         "values",
-        [ValuesView](const Amulet::NBT::CompoundTag& self) {
-            return ValuesView(py::cast(self));
+        [ValuesView](Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::CompoundTag> self)->Amulet::pybind11_extensions::PyObjectStr<"collections.abc.ValuesView[AnyNBT]"> {
+            return ValuesView(std::move(self));
         });
     CompoundTag.def(
         "__setitem__",

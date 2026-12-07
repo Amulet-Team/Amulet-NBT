@@ -2,9 +2,7 @@ import unittest
 import itertools
 import copy
 import pickle
-import faulthandler
-
-faulthandler.enable()
+from typing import assert_type
 
 from amulet.nbt import (
     NamedTag,
@@ -24,6 +22,7 @@ from amulet.nbt import (
     utf8_encoding,
     utf8_escape_encoding,
     read_nbt,
+    AnyNBT,
 )
 
 from .test_abc import AbstractBaseTestCase, TagNameMap
@@ -189,8 +188,12 @@ class NamedTagTestCase(AbstractBaseTestCase, unittest.TestCase):
         name = "name"
         named_tag = NamedTag(tag, name)
         it = iter(named_tag)
-        self.assertEqual(name, next(it))
-        self.assertEqual(tag, next(it))
+        first = next(it)
+        assert_type(first, str | AnyNBT)
+        self.assertEqual(name, first)
+        second = next(it)
+        assert_type(second, str | AnyNBT)
+        self.assertEqual(tag, second)
 
     def test_getitem(self) -> None:
         a, b, c = ByteTag(), ByteTag(), ByteTag()
@@ -201,7 +204,12 @@ class NamedTagTestCase(AbstractBaseTestCase, unittest.TestCase):
         self.assertEqual(name, named_tag[0])
         self.assertEqual(tag, named_tag[1])
         with self.assertRaises(IndexError):
-            named_tag[2]  # type: ignore
+            named_tag[2]  # type: ignore[misc]
+
+        assert_type(named_tag[0], str)
+        assert_type(named_tag[1], AnyNBT)
+        index: int = 0
+        assert_type(named_tag[index], str | AnyNBT)
 
     def test_to_nbt(self) -> None:
         for cls in self.nbt_types:

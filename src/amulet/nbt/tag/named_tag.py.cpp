@@ -58,13 +58,13 @@ void init_named_tag(py::module& m)
     py::object mutf8_encoding = m.attr("mutf8_encoding");
     py::object java_encoding = m.attr("java_encoding");
 
-    py::classh<AmuletPy::NamedTagIterator> NamedTagIterator(m, "NamedTagIterator");
+    py::classh<AmuletPy::NamedTagIterator> NamedTagIterator(py::handle(), "NamedTagIterator", py::module_local());
     NamedTagIterator.def(
         "__next__",
         &AmuletPy::NamedTagIterator::next);
     NamedTagIterator.def(
         "__iter__",
-        [](AmuletPy::NamedTagIterator& self) {
+        [](Amulet::pybind11_extensions::PyObjectCpp<AmuletPy::NamedTagIterator> self) {
             return self;
         });
 
@@ -265,15 +265,15 @@ void init_named_tag(py::module& m)
         py::is_operator());
     NamedTag.def(
         "__getitem__",
-        [](const Amulet::NBT::NamedTag& self, Py_ssize_t item) -> py::object {
+        [](const Amulet::NBT::NamedTag& self, Py_ssize_t item) -> Amulet::pybind11_extensions::PyObjectCpp<std::variant<Amulet::NBT::String, Amulet::NBT::TagNode>> {
             if (item < 0) {
                 item += 2;
             }
             switch (item) {
             case 0:
-                return py::cast(self).attr("name");
+                return py::cast(self.name);
             case 1:
-                return py::cast(self).attr("tag");
+                return py::cast(self.tag_node);
             default:
                 throw std::out_of_range("Index out of range");
             }
@@ -281,8 +281,8 @@ void init_named_tag(py::module& m)
         py::arg("item"));
     NamedTag.def(
         "__iter__",
-        [](const Amulet::NBT::NamedTag& self) {
-            return AmuletPy::NamedTagIterator(py::cast(self));
+        [](Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::NamedTag> self) -> py::typing::Iterator<std::variant<Amulet::NBT::String, Amulet::NBT::TagNode>> {
+            return py::cast(AmuletPy::NamedTagIterator(self));
         });
 
 #define CASE(ID, TAG_NAME, TAG, TAG_STORAGE, LIST_TAG)                 \

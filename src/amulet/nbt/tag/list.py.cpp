@@ -218,7 +218,7 @@ using Self = Amulet::pybind11_extensions::PyObjectStr<"typing.Self">;
 
 void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
 {
-    py::classh<Amulet::NBT::ListTagIterator> ListTagIterator(m, "ListTagIterator");
+    py::classh<Amulet::NBT::ListTagIterator> ListTagIterator(py::handle(), "ListTagIterator", py::module_local());
     ListTagIterator.def(
         "__next__",
         [](Amulet::NBT::ListTagIterator& self) {
@@ -229,7 +229,7 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         });
     ListTagIterator.def(
         "__iter__",
-        [](Amulet::NBT::ListTagIterator& self) {
+        [](Amulet::pybind11_extensions::PyObjectCpp<Amulet::NBT::ListTagIterator> self) {
             return self;
         });
 
@@ -452,13 +452,13 @@ void init_list(py::module& m, py::classh<Amulet::NBT::ListTag> ListTag)
         py::arg("item"));
     ListTag.def(
         "__iter__",
-        [](const Amulet::NBT::ListTagPtr& self) {
-            return Amulet::NBT::ListTagIterator(self, 0, 1);
+        [](const Amulet::NBT::ListTagPtr& self) -> py::typing::Iterator<TagNodeT> {
+            return py::cast(Amulet::NBT::ListTagIterator(self, 0, 1));
         });
     ListTag.def(
         "__reversed__",
-        [](const Amulet::NBT::ListTagPtr& self) {
-            return Amulet::NBT::ListTagIterator(self, ListTag_size(*self) - 1, -1);
+        [](const Amulet::NBT::ListTagPtr& self) -> py::typing::Iterator<TagNodeT> {
+            return py::cast(Amulet::NBT::ListTagIterator(self, ListTag_size(*self) - 1, -1));
         });
     ListTag.def(
         "__contains__",

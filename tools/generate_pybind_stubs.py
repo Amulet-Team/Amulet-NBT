@@ -205,6 +205,16 @@ def main() -> None:
                     f"import {hidden_import}",
                 )
         pyi = "\n".join(pyi_split)
+        # Fix NamedTag
+        pyi = pyi.replace("class NamedTag:", "class NamedTag(tuple[str, AnyNBT]):")
+        pyi = pyi.replace(
+            "    def __iter__(self) -> collections.abc.Iterator[str | AnyNBT]:\n        ...\n",
+            "",
+        )
+        pyi = pyi.replace(
+            "    def __getitem__(self, item: typing.SupportsInt | typing.SupportsIndex) -> str | AnyNBT:\n        ...\n",
+            "",
+        )
         with open(stub_path, "w", encoding="utf-8") as f:
             f.write(pyi)
 

@@ -1,10 +1,7 @@
 import copy
 import pickle
 import unittest
-import faulthandler
 from string import ascii_lowercase, ascii_uppercase, digits
-
-faulthandler.enable()
 
 from .test_abc import AbstractBaseImmutableTagTestCase
 

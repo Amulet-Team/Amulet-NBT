@@ -2,10 +2,7 @@ import copy
 import pickle
 import itertools
 import unittest
-import faulthandler
 import numpy
-
-faulthandler.enable()
 
 from .test_numeric import AbstractBaseNumericTagTestCase
 from amulet.nbt import (

@@ -29,9 +29,9 @@ class ArrayTagTestCase(AbstractBaseMutableTagTestCase, unittest.TestCase):
                 cls([1, 2, 3])
                 cls(numpy.array([1, 2, 3]))
                 with self.assertRaises(TypeError):
-                    cls(None)  # type: ignore
+                    cls(None)  # type: ignore[arg-type]
                 with self.assertRaises(ValueError):
-                    cls("test")  # type: ignore
+                    cls("test")  # type: ignore[arg-type]
 
             for cls2 in self.array_types:
                 with self.subTest(cls=cls, cls2=cls2):

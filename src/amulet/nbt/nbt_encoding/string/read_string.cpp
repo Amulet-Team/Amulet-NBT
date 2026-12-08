@@ -28,7 +28,7 @@ namespace NBT {
 
     inline bool in_range(const CodePointVector& snbt, const size_t& index, const size_t count)
     {
-        return index + count - 1 < snbt.size();
+        return index + count <= snbt.size();
     }
 
     inline bool bounds_check(const CodePointVector& snbt, const size_t& index)

@@ -421,7 +421,7 @@ namespace NBT {
 
     TagNode decode_snbt(std::string_view snbt)
     {
-        CodePointVector code_points = read_utf8_escape(snbt);
+        CodePointVector code_points = read_utf8(snbt);
         return decode_snbt(code_points);
     }
 } // namespace NBT

@@ -283,7 +283,7 @@ namespace NBT {
             read_comma(snbt, index, ']');
         }
         index++; // seek past ']'
-        return std::make_shared<T>(arr.begin(), arr.end());
+        return std::make_shared<T>(std::move(arr));
     }
 
     TagNode _decode_snbt(const CodePointVector& snbt, size_t& index)

@@ -101,6 +101,16 @@ class TestUTF(unittest.TestCase):
                 self.assertEqual(mutf8_encoding.encode(utf8), mutf8_true)
                 self.assertEqual(mutf8_encoding.decode(mutf8_true), utf8)
 
+    def test_outliers(self) -> None:
+        with self.subTest("null byte"):
+            # Null bytes are allowed by readUTF
+            self.assertEqual(b"\x00", mutf8_encoding.decode(b"\x00"))
+        with self.subTest("lone high surrogate"):
+            # Incomplete surrogates are allowed by readUTF
+            self.assertEqual(b"\xed\xa0\xbc", mutf8_encoding.decode(b"\xed\xa0\xbc"))
+        with self.subTest("lone low surrogate"):
+            self.assertEqual(b"\xed\xbf\xb9", mutf8_encoding.decode(b"\xed\xbf\xb9"))
+
 
 if __name__ == "__main__":
     unittest.main()

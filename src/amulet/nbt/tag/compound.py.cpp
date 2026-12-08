@@ -120,6 +120,13 @@ bool is_instance(py::handle obj, py::handle cls)
     return r == 1;
 }
 
+using DictCastable = Amulet::pybind11_extensions::PyObjectCpp<
+    std::variant<
+        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[str | bytes, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
+        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[str, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
+        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[bytes, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
+        Amulet::pybind11_extensions::collections::Iterable<std::pair<std::variant<py::str, py::bytes>, Amulet::NBT::TagNode>>>>;
+
 void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundTag)
 {
     py::options options;
@@ -143,15 +150,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
     CompoundTag.def_property_readonly_static("tag_id", [](py::object) { return 10; });
     CompoundTag.def(
         py::init(
-            [](
-                Amulet::pybind11_extensions::PyObjectCpp<
-                    std::variant<
-                        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[str | bytes, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
-                        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[str, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
-                        Amulet::pybind11_extensions::PyObjectStr<"SupportsKeysAndGetItem[bytes, amulet.nbt.AnyNBT | amulet.nbt.AbstractBaseTag]">,
-                        Amulet::pybind11_extensions::collections::Iterable<std::pair<std::variant<py::str, py::bytes>, Amulet::NBT::TagNode>>>>
-                    value,
-                const py::KWArgs<Amulet::NBT::TagNode>& kwargs) {
+            [](DictCastable value, const py::KWArgs<Amulet::NBT::TagNode>& kwargs) {
                 Amulet::NBT::CompoundTagPtr tag = std::make_shared<Amulet::NBT::CompoundTag>();
                 CompoundTag_update(*tag, py::dict(value));
                 CompoundTag_update(*tag, kwargs);
@@ -358,7 +357,7 @@ void init_compound(py::module& m, py::classh<Amulet::NBT::CompoundTag> CompoundT
         });
     CompoundTag.def(
         "update",
-        [](Amulet::NBT::CompoundTag& self, py::object other, const py::kwargs& kwargs) {
+        [](Amulet::NBT::CompoundTag& self, DictCastable other, const py::KWArgs<Amulet::NBT::TagNode>& kwargs) {
             CompoundTag_update(self, py::dict(other));
             CompoundTag_update(self, kwargs);
         },

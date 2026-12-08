@@ -20,9 +20,7 @@ namespace NBT {
         for (size_t index = 0; index < src.size(); index++) {
             uint8_t b1 = src[index];
 
-            if (b1 == 0) {
-                throw std::invalid_argument("Embedded NULL byte at index " + std::to_string(index));
-            } else if (b1 < 0b10000000) {
+            if (b1 < 0b10000000) {
                 // ASCII/1 byte codepoint.
                 dst.push_back(b1 & 0b01111111);
             } else if ((b1 & 0b11100000) == 0b11000000) {
